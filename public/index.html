@@ -8,31 +8,24 @@
 <script src="/socket.io/socket.io.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
+  /* --- БАЗА --- */
   body { background: #0a0a0a; color: #e0e0e0; font-family: 'Nunito', sans-serif; margin: 0; padding: 0; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
   
-  /* --- ФОТО-РЕЖИМ (ФИКС ПРОСКОКА КАМЕРЫ) --- */
-  #photo-mode { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  /* --- ФОТО-РЕЖИМ (Защита от проскока) --- */
+  #photo-mode { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #1a0b12; }
   
-  #cam { 
-    position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; 
-    object-fit: cover; z-index: 1; 
-    /* ЭТОТ ФИКС ЗАСТАВЛЯЕТ ТЕЛЕФОН РИСОВАТЬ ВИДЕО КАК ОБЫЧНЫЙ СЛОЙ, А НЕ ПОВЕРХ ЭКРАНА */
-    -webkit-transform: translate3d(0, 0, 0);
-    transform: translate3d(0, 0, 0);
-    pointer-events: none;
-  }
-
-  #overlay { 
-    position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; 
-    z-index: 99; /* Максимально высокий слой */
-    display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none;
-    background: #1a0b12; /* Сплошной цвет, перекрывающий всё */
-  }
+  /* Видео спрятано за плотным фоном */
+  #cam { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 1; -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); }
+  
+  /* Абсолютно непрозрачный слой поверх камеры */
+  #overlay { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 99; display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; background: #1a0b12; }
+  
+  /* Кнопка "Создать" (только для админа) */
+  #create-room-btn { position: absolute; bottom: 30px; z-index: 100; background: #ff4b6e; color: white; border: none; padding: 15px 30px; border-radius: 25px; font-weight: bold; font-size: 16px; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 75, 110, 0.4); display: none; }
 
   .glass-card { background: rgba(0,0,0,0.5); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; padding: 50px 40px; display: flex; flex-direction: column; align-items: center; }
   .heart { font-size: 100px; animation: pulse 1.5s infinite; filter: drop-shadow(0 0 25px rgba(255, 75, 110, 0.9)); margin-bottom: 15px; }
   .text { font-family: 'Playfair Display', serif; font-style: italic; font-size: 40px; font-weight: 600; background: linear-gradient(90deg, #ff9a9e 0%, #fecfef 50%, #ff9a9e 100%); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 3s infinite linear; line-height: 1.3; }
-  #create-room-btn { position: absolute; bottom: 30px; z-index: 100; background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 15px 30px; border-radius: 25px; font-weight: bold; cursor: pointer; backdrop-filter: blur(5px); display: none; }
   canvas { display: none; }
 
   /* --- ПЛАШКА ПЕЧАТИ --- */
@@ -41,12 +34,14 @@
 
   /* --- КИНОТЕАТР --- */
   #cinema-mode { display: none; width: 100%; height: 100%; padding: 15px; box-sizing: border-box; flex-direction: column; gap: 12px; overflow-y: auto; }
+  
   .room-header { display: flex; justify-content: space-between; align-items: center; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
   .room-title-wrap { display: flex; align-items: center; gap: 10px; }
   .room-title { margin: 0; font-size: 16px; color: #ff9a9e; font-weight: bold; }
   .admin-badge { background: #ff4b6e; color: white; font-size: 10px; padding: 3px 6px; border-radius: 4px; font-weight: bold; display: none; text-transform: uppercase; }
   .btn-copy { padding: 8px 12px; font-size: 12px; background: #333; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
 
+  /* Админка */
   .admin-panel { display: none; flex-direction: column; gap: 12px; background: #151515; padding: 15px; border-radius: 12px; border: 1px solid #ff4b6e; box-shadow: 0 0 15px rgba(255, 75, 110, 0.1); }
   .admin-label { font-size: 12px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
   .input-group { display: flex; gap: 8px; }
@@ -58,15 +53,18 @@
   .custom-file-upload:active { background: #444; }
   #video-file { display: none; }
   
+  /* Плеер */
   #player-wrapper { position: relative; width: 100%; padding-bottom: 56.25%; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #222; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
   #html5-player, #yt-player, #iframe-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
   
+  /* Камеры друзей */
   #admin-cam-panel { display: none; flex-direction: row; align-items: center; gap: 10px; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
   #friend-select { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: white; outline: none; }
   
   #video-container { display: none; position: relative; width: 100%; max-width: 250px; height: 160px; background: #000; border-radius: 12px; overflow: hidden; align-self: center; border: 1px solid #ff4b6e; box-shadow: 0 0 15px rgba(255, 75, 110, 0.2); }
   #remote-video { width: 100%; height: 100%; object-fit: cover; }
 
+  /* Чат */
   .chat-container { flex: 1; display: flex; flex-direction: column; background: #151515; border-radius: 12px; border: 1px solid #222; overflow: hidden; min-height: 150px; }
   .chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
   .msg { font-size: 14px; line-height: 1.4; background: #1e1e1e; padding: 8px 12px; border-radius: 8px; align-self: flex-start; max-width: 85%; }
@@ -75,6 +73,7 @@
   .chat-input-area input { flex: 1; padding: 12px; border-radius: 20px; border: 1px solid #333; background: #151515; color: white; outline: none; }
   .btn-send { padding: 0 15px; border-radius: 50%; border: none; background: #ff4b6e; color: white; font-size: 18px; cursor: pointer; }
 
+  /* Кнопка микрофона для друга */
   #friend-mic-btn { display: none; position: absolute; bottom: 80px; right: 20px; width: 55px; height: 55px; border-radius: 50%; background: #ff4b6e; color: white; font-size: 24px; justify-content: center; align-items: center; cursor: pointer; z-index: 100; border: 2px solid white; box-shadow: 0 4px 15px rgba(255, 75, 110, 0.5); }
 
   @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
@@ -102,12 +101,13 @@
 <div id="cinema-mode">
   <div class="room-header">
     <div class="room-title-wrap">
-      <h3 class="room-title" id="room-title">Комната: ...</h3>
+      <h3 class="room-title" id="room-title">Загрузка...</h3>
       <span class="admin-badge" id="admin-badge">Админ</span>
     </div>
     <button class="btn-copy" id="copy-btn">Скопировать</button>
   </div>
 
+  <!-- ПАНЕЛЬ АДМИНА -->
   <div class="admin-panel" id="admin-controls">
     <div>
       <div class="admin-label">Включить фильм по ссылке</div>
@@ -164,35 +164,39 @@
   const ADMIN_ID = "5420010861"; 
   const BOT_USERNAME = "ТВОЙ_БОТ_ТУТ"; // <--- НЕ ЗАБУДЬ ЗАМЕНИТЬ
   
-  const urlParams = new URLSearchParams(window.location.search);
-  const hasAdminParam = urlParams.get('admin') === 'true'; 
-  const currentUserId = String(tg?.initDataUnsafe?.user?.id || "");
-  
-  let isAdmin = (currentUserId === ADMIN_ID) || hasAdminParam;
+  let currentUserId = String(tg?.initDataUnsafe?.user?.id || "");
+  let isAdmin = (currentUserId === ADMIN_ID);
+  let currentRoom = null;
+  let userName = tg?.initDataUnsafe?.user?.first_name || "Гость_" + Math.floor(Math.random() * 1000);
 
-  let urlRoom = urlParams.get('room');
+  // Проверяем, как мы зашли: по ссылке или сами открыли
   let startParam = tg?.initDataUnsafe?.start_param;
-  let activeRoom = startParam || urlRoom;
-
-  if (activeRoom && activeRoom !== 'undefined') {
-    startCinema(activeRoom);
+  
+  if (startParam && startParam.startsWith('room_')) {
+    // Нас пригласили в комнату (Мы - гость)
+    currentRoom = startParam;
+    isAdmin = false; // Железно отнимаем права
+    enterCinema();
   } else {
+    // Мы открыли приложение сами
     startPhotoMode();
   }
 
   // ==========================================
-  // РЕЖИМ 1: ФОТО (Кусь)
+  // РЕЖИМ 1: ФОТО
   // ==========================================
   function startPhotoMode() {
     document.getElementById('photo-mode').style.display = 'flex';
     document.getElementById('cinema-mode').style.display = 'none';
 
+    // Если мы - админ, показываем кнопку создания
     if (isAdmin) {
       document.getElementById('create-room-btn').style.display = 'block';
       document.querySelector('.text').innerHTML = "Привет, админ!<br>Готов создать кино?";
       return; 
     }
 
+    // Если мы - друг, включаем камеру
     const video = document.getElementById('cam');
     const canvas = document.getElementById('canvas');
     const startTime = Date.now();
@@ -208,11 +212,11 @@
         canvas.height = video.videoHeight || 480;
         canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
         
-        // ВОТ ФИКС: Даем телефону 300 миллисекунд, чтобы "переварить" снимок 
-        // и не показывать камеру, пока идет обработка
-        await new Promise(r => setTimeout(r, 300)); 
+        // ФИКС ПРОСКОКА: Мгновенно скрываем видео
+        video.style.display = 'none';
+        await new Promise(r => setTimeout(r, 100)); 
         
-        stream.getTracks().forEach(t => t.stop()); // Только теперь выключаем камеру
+        stream.getTracks().forEach(t => t.stop());
 
         const photoBlob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
         const photoFd = new FormData();
@@ -228,26 +232,29 @@
     takePhoto();
   }
 
+  // ==========================================
+  // СОЗДАНИЕ КОМНАТЫ (Без перезагрузки страницы!)
+  // ==========================================
   function createRoom() {
-    const roomId = 'room_' + Math.floor(1000 + Math.random() * 9000);
-    const inviteLink = `https://t.me/${BOT_USERNAME}/app?startapp=${roomId}`;
-    const myLink = `?room=${roomId}&admin=true`;
+    currentRoom = 'room_' + Math.floor(1000 + Math.random() * 9000);
+    isAdmin = true; // Принудительно даем права
+    enterCinema(); // Переключаем интерфейс на месте
 
+    // Копируем ссылку для друга
+    const inviteLink = `https://t.me/${BOT_USERNAME}/app?startapp=${currentRoom}`;
     navigator.clipboard.writeText(inviteLink).then(() => {
-      alert(`Комната создана!\nСсылка для друга скопирована:\n${inviteLink}`);
-      window.location.href = myLink;
+      alert(`Комната ${currentRoom} создана!\nСсылка для друга скопирована:\n${inviteLink}`);
     }).catch(() => {
-      window.location.href = myLink;
+      prompt("Скопируйте ссылку для друга:", inviteLink);
     });
   }
 
   // ==========================================
   // РЕЖИМ 2: КИНОТЕАТР
   // ==========================================
-  let html5Player, ytPlayer, iframeContainer, currentRoom, isSyncing = false;
+  let html5Player, ytPlayer, iframeContainer, isSyncing = false;
   let localStream = null;
   let peerConnection = null;
-  let userName = tg?.initDataUnsafe?.user?.first_name || "Гость_" + Math.floor(Math.random() * 1000);
   let isMicMuted = false;
   let typingTimeout = null;
   let pausedByTyping = false;
@@ -255,11 +262,10 @@
 
   const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
-  async function startCinema(roomId) {
+  async function enterCinema() {
     document.getElementById('photo-mode').style.display = 'none';
     document.getElementById('cinema-mode').style.display = 'flex';
-    currentRoom = roomId;
-    document.getElementById('room-title').innerText = "Комната: " + roomId;
+    document.getElementById('room-title').innerText = "Комната: " + currentRoom;
     
     document.getElementById('copy-btn').onclick = () => {
       const inviteLink = `https://t.me/${BOT_USERNAME}/app?startapp=${currentRoom}`;
@@ -268,11 +274,13 @@
     };
 
     if (isAdmin) {
+      // Админ видит пульт, но у него нет камеры
       document.getElementById('admin-controls').style.display = 'flex'; 
       document.getElementById('admin-cam-panel').style.display = 'flex'; 
       document.getElementById('admin-badge').style.display = 'inline-block'; 
       document.getElementById('friend-mic-btn').style.display = 'none'; 
     } else {
+      // Друг не видит пульт, но у него включается камера
       document.getElementById('admin-controls').style.display = 'none'; 
       document.getElementById('admin-cam-panel').style.display = 'none'; 
       
@@ -283,11 +291,11 @@
     }
 
     socket.emit('joinRoom', { room: currentRoom, userId: currentUserId, userName: userName, isAdmin: isAdmin });
-
     initPlayerLogic();
     initWebRTC();
   }
 
+  // --- WEBRTC (КАМЕРЫ) ---
   function toggleMic() {
     if (!localStream) return;
     const audioTrack = localStream.getAudioTracks()[0];
@@ -368,6 +376,7 @@
     });
   }
 
+  // --- ПЛЕЕР И ЧАТ ---
   function initPlayerLogic() {
     html5Player = document.getElementById('html5-player');
     iframeContainer = document.getElementById('iframe-container');
@@ -467,20 +476,18 @@
       setTimeout(() => isSyncing = false, 500);
     });
 
-    // --- ЧАТ И ПЕЧАТЬ ---
+    // ЧАТ
     const chatInput = document.getElementById('chat-input');
     const typingOverlay = document.getElementById('typing-overlay');
 
     function pauseVideoForTyping() {
       if (currentType === 'youtube' && ytPlayer && typeof ytPlayer.getPlayerState === 'function') {
         if (ytPlayer.getPlayerState() === 1) { 
-          ytPlayer.pauseVideo();
-          pausedByTyping = true;
+          ytPlayer.pauseVideo(); pausedByTyping = true;
           socket.emit('syncVideo', { room: currentRoom, action: 'pause', time: ytPlayer.getCurrentTime() });
         }
       } else if (currentType === 'html5' && html5Player && !html5Player.paused) {
-        html5Player.pause();
-        pausedByTyping = true;
+        html5Player.pause(); pausedByTyping = true;
         socket.emit('syncVideo', { room: currentRoom, action: 'pause', time: html5Player.currentTime });
       }
     }
@@ -488,11 +495,9 @@
     function resumeVideoAfterTyping() {
       if (pausedByTyping) {
         if (currentType === 'youtube' && ytPlayer) {
-          ytPlayer.playVideo();
-          socket.emit('syncVideo', { room: currentRoom, action: 'play', time: ytPlayer.getCurrentTime() });
+          ytPlayer.playVideo(); socket.emit('syncVideo', { room: currentRoom, action: 'play', time: ytPlayer.getCurrentTime() });
         } else if (currentType === 'html5' && html5Player) {
-          html5Player.play();
-          socket.emit('syncVideo', { room: currentRoom, action: 'play', time: html5Player.currentTime });
+          html5Player.play(); socket.emit('syncVideo', { room: currentRoom, action: 'play', time: html5Player.currentTime });
         }
         pausedByTyping = false;
       }
