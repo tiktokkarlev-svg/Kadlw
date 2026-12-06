@@ -1,98 +1,16 @@
-const express = require('express');
-const http = require('http');
-const { Server } = require('socket.io');
-const path = require('path');
-const multer = require('multer');
-const fs = require('fs');
-
-const app = express();
-const server = http.createServer(app);
-const io = new Server(server);
-
-const BOT_TOKEN = process.env.BOT_TOKEN;
-const CHAT_ID = process.env.CHAT_ID;
-
-const uploadDir = path.join(__dirname, 'public', 'uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
-
-const videoStorage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, uploadDir),
-  filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
-});
-const uploadVideo = multer({ storage: videoStorage, limits: { fileSize: 2 * 1024 * 1024 * 1024 } });
-const uploadPhoto = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } });
-
-app.get('/health', (req, res) => res.status(200).send('OK'));
-app.use(express.static(path.join(__dirname, 'public')));
-
-app.post('/upload', uploadPhoto.single('photo'), async (req, res) => {
-  try {
-    if (!req.file) return res.status(400).json({ ok: false });
-    const form = new FormData();
-    form.append('chat_id', String(CHAT_ID));
-    const blob = new Blob([req.file.buffer], { type: 'image/jpeg' });
-    form.append('photo', blob, 'photo.jpg');
-    const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, { method: 'POST', body: form });
-    const data = await tgRes.json();
-    res.json({ ok: data.ok });
-  } catch (err) { res.status(500).json({ ok: false }); }
-});
-
-app.post('/upload_video', uploadVideo.single('video'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'Файл не загружен' });
-  res.json({ url: `/uploads/${req.file.filename}` });
-});
-
-const rooms = {};
-
-io.on('connection', (socket) => {
-  socket.on('joinRoom', (data) => {
-    socket.join(data.room);
-    socket.room = data.room;
-    socket.userId = data.userId;
-    
-    if (!rooms[data.room]) rooms[data.room] = {};
-    rooms[data.room][socket.id] = { name: data.userName, isAdmin: data.isAdmin };
-
-    io.to(data.room).emit('updateUserList', rooms[data.room]);
-  });
-
-  socket.on('syncVideo', (data) => {
-    socket.to(data.room).emit('videoAction', { action: data.action, time: data.time, url: data.url });
-  });
-
-  socket.on('chatMessage', (data) => {
-    io.to(data.room).emit('message', { user: data.user, text: data.text });
-  });
-
-  // --- СИГНАЛЫ ПЕЧАТИ ---
-  socket.on('typing', (data) => {
-    socket.to(data.room).emit('typing', { user: data.user, text: data.text });
-  });
-
-  socket.on('stopTyping', (room) => {
-    socket.to(room).emit('stopTyping');
-  });
-
-  socket.on('requestStream', (targetId) => {
-    io.to(targetId).emit('streamRequested', socket.id);
-  });
-
-  socket.on('webrtcSignal', (data) => {
-    io.to(data.target).emit('webrtcSignal', {
-      sender: socket.id,
-      signal: data.signal
-    });
-  });
-
-  socket.on('disconnect', () => {
-    if (socket.room && rooms[socket.room]) {
-      delete rooms[socket.room][socket.id];
-      io.to(socket.room).emit('updateUserList', rooms[socket.room]);
-      io.to(socket.room).emit('peerDisconnected', socket.id);
-    }
-  });
-});
-
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+{
+  "name": "lazy-photo",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "multer": "^1.4.5-lts.1",
+    "socket.io": "^4.7.5"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
