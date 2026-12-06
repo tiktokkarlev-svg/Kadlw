@@ -67,7 +67,6 @@ app.get('/list_videos', (req, res) => {
   }
 });
 
-// ХРАНИМ КОМНАТЫ И ТЕКУЩЕЕ ВИДЕО
 const rooms = {};
 
 io.on('connection', (socket) => {
@@ -79,22 +78,24 @@ io.on('connection', (socket) => {
     if (!rooms[data.room]) rooms[data.room] = { users: {}, currentVideoUrl: null };
     rooms[data.room].users[socket.id] = { name: data.userName, isAdmin: data.isAdmin };
     
+    // Отправляем обновленный список ВСЕМ в комнате
     io.to(data.room).emit('updateUserList', rooms[data.room].users);
   });
 
   socket.on('syncVideo', (data) => {
     if (data.action === 'load' && rooms[data.room]) {
-      rooms[data.room].currentVideoUrl = data.url; // Запоминаем видео
+      rooms[data.room].currentVideoUrl = data.url;
     }
     socket.to(data.room).emit('videoAction', { action: data.action, time: data.time, url: data.url });
   });
 
-  // НОВОЕ: Друг просит показать текущее видео
-  socket.on('requestCurrentVideo', (room) => {
-    if (rooms[room] && rooms[room].currentVideoUrl) {
-      socket.emit('videoAction', { action: 'load', url: rooms[room].currentVideoUrl });
-    } else {
-      socket.emit('syncError', 'Админ еще не включил видео');
+  // Друг просит показать текущее состояние (видео + список людей)
+  socket.on('getRoomState', (room) => {
+    if (rooms[room]) {
+      socket.emit('updateUserList', rooms[room].users);
+      if (rooms[room].currentVideoUrl) {
+        socket.emit('videoAction', { action: 'load', url: rooms[room].currentVideoUrl });
+      }
     }
   });
 
