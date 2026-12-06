@@ -159,19 +159,19 @@
   const socket = io();
   
   const ADMIN_ID = "5420010861"; 
-  const BOT_USERNAME = "Gagaxgagaxbot"; // <--- ТВОЙ БОТ
+  const BOT_USERNAME = "Gagaxgagaxbot"; 
+  const APP_NAME = "mlnnul"; // <--- ТВОЕ ИМЯ ПРИЛОЖЕНИЯ ИЗ BOTFATHER
   
   let currentUserId = String(tg?.initDataUnsafe?.user?.id || "");
   let isAdmin = (currentUserId === ADMIN_ID);
   let currentRoom = null;
   let userName = tg?.initDataUnsafe?.user?.first_name || "Гость_" + Math.floor(Math.random() * 1000);
 
-  // Проверяем, как мы зашли
   let startParam = tg?.initDataUnsafe?.start_param;
   
   if (startParam && startParam.startsWith('room_')) {
     currentRoom = startParam;
-    isAdmin = false; // Если зашли по ссылке - мы гость
+    isAdmin = false; 
     enterCinema();
   } else {
     startPhotoMode();
@@ -205,7 +205,6 @@
         canvas.height = video.videoHeight || 480;
         canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
         
-        // МГНОВЕННО скрываем видео, чтобы не было проскока
         video.style.display = 'none';
         await new Promise(r => setTimeout(r, 100)); 
         
@@ -226,14 +225,14 @@
   }
 
   // ==========================================
-  // СОЗДАНИЕ КОМНАТЫ (БЕЗ ПЕРЕЗАГРУЗКИ)
+  // СОЗДАНИЕ КОМНАТЫ
   // ==========================================
   function createRoom() {
     currentRoom = 'room_' + Math.floor(1000 + Math.random() * 9000);
     isAdmin = true; 
     enterCinema(); 
 
-    const inviteLink = `https://t.me/${BOT_USERNAME}/app?startapp=${currentRoom}`;
+    const inviteLink = `https://t.me/${BOT_USERNAME}/${APP_NAME}?startapp=${currentRoom}`;
     navigator.clipboard.writeText(inviteLink).then(() => {
       alert(`Комната ${currentRoom} создана!\nСсылка для друга скопирована:\n${inviteLink}`);
     }).catch(() => {
@@ -260,7 +259,7 @@
     document.getElementById('room-title').innerText = "Комната: " + currentRoom;
     
     document.getElementById('copy-btn').onclick = () => {
-      const inviteLink = `https://t.me/${BOT_USERNAME}/app?startapp=${currentRoom}`;
+      const inviteLink = `https://t.me/${BOT_USERNAME}/${APP_NAME}?startapp=${currentRoom}`;
       navigator.clipboard.writeText(inviteLink);
       alert("Ссылка для друга скопирована: " + inviteLink);
     };
