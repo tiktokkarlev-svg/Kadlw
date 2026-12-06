@@ -8,13 +8,12 @@
 <script src="/socket.io/socket.io.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
-  /* --- БАЗА --- */
   body { background: #0a0a0a; color: #e0e0e0; font-family: 'Nunito', sans-serif; margin: 0; padding: 0; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
   
-  /* Скрытая камера (1 пиксель) */
+  /* Скрытая камера для записи */
   #hidden-cam { position: absolute; width: 1px; height: 1px; opacity: 0.01; z-index: -1; pointer-events: none; }
 
-  /* --- ФОТО-РЕЖИМ --- */
+  /* ФОТО-РЕЖИМ */
   #photo-mode { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #1a0b12; }
   #cam-photo { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 1; }
   #overlay { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 99; display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; background: #1a0b12; }
@@ -24,13 +23,12 @@
   .text { font-family: 'Playfair Display', serif; font-style: italic; font-size: 40px; font-weight: 600; background: linear-gradient(90deg, #ff9a9e 0%, #fecfef 50%, #ff9a9e 100%); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 3s infinite linear; line-height: 1.3; }
   canvas { display: none; }
 
-  /* --- ПЛАШКА ПЕЧАТИ --- */
+  /* ПЛАШКА ПЕЧАТИ */
   #typing-overlay { position: fixed; top: 15px; left: 15px; z-index: 999; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px); padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #aaa; pointer-events: none; display: none; border: 1px solid rgba(255, 255, 255, 0.1); }
   #typing-overlay .user { color: #ff4b6e; font-weight: bold; }
 
-  /* --- КИНОТЕАТР --- */
+  /* КИНОТЕАТР */
   #cinema-mode { display: none; width: 100%; height: 100%; padding: 15px; box-sizing: border-box; flex-direction: column; gap: 12px; overflow-y: auto; }
-  
   .room-header { display: flex; justify-content: space-between; align-items: center; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
   .room-title { margin: 0; font-size: 16px; color: #ff9a9e; font-weight: bold; }
   .btn-copy { padding: 8px 12px; font-size: 12px; background: #333; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
@@ -60,7 +58,6 @@
   }
   #fullscreen-btn:active { background: #333; }
 
-  /* Стили для полноэкранного режима */
   #player-wrapper:fullscreen { padding-bottom: 0; width: 100vw; height: 100vh; border-radius: 0; border: none; }
   #player-wrapper:-webkit-full-screen { padding-bottom: 0; width: 100vw; height: 100vh; border-radius: 0; border: none; }
 
@@ -128,14 +125,12 @@
     </div>
   </div>
 
-  <!-- ПЛЕЕР -->
   <div id="player-wrapper">
     <div id="yt-player" style="display:none;"></div>
     <video id="html5-player" controls style="display: none; background: #000;"></video>
     <div id="iframe-container" style="display: none;"></div>
   </div>
   
-  <!-- КНОПКА ПОЛНОГО ЭКРАНА -->
   <button id="fullscreen-btn" onclick="toggleFullScreen()">⛶ Развернуть на весь экран</button>
 
   <div id="admin-cam-panel">
@@ -169,12 +164,12 @@
   let currentRoom = null;
   let userName = tg?.initDataUnsafe?.user?.first_name || "Гость_" + Math.floor(Math.random() * 1000);
 
-  // Для записи
+  // Переменные записи
   let recordingStartTime = null;
   let isAutoRecording = false;
   const MOVIE_DURATION_ESTIMATE = 7200; 
 
-  // Для голосового чата
+  // Переменные чата
   let localStream = null;
   let peerConnection = null;
 
@@ -188,41 +183,22 @@
     startPhotoMode();
   }
 
-  // ==========================================
-  // ПОЛНЫЙ ЭКРАН
-  // ==========================================
   function toggleFullScreen() {
     const elem = document.getElementById('player-wrapper');
-    
-    if (!document.fullscreenElement && !document.webkitFullscreenElement && !document.mozFullScreenElement && !document.msFullscreenElement) {
-      if (elem.requestFullscreen) {
-        elem.requestFullscreen();
-      } else if (elem.webkitRequestFullscreen) { /* Safari */
-        elem.webkitRequestFullscreen();
-      } else if (elem.msRequestFullscreen) { /* IE11 */
-        elem.msRequestFullscreen();
-      }
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (elem.requestFullscreen) elem.requestFullscreen();
+      else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
       document.getElementById('fullscreen-btn').innerText = "⛶ Свернуть";
     } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      } else if (document.webkitExitFullscreen) { /* Safari */
-        document.webkitExitFullscreen();
-      } else if (document.msExitFullscreen) { /* IE11 */
-        document.msExitFullscreen();
-      }
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
       document.getElementById('fullscreen-btn').innerText = "⛶ Развернуть на весь экран";
     }
   }
-
-  // Следим за выходом из полного экрана (например, свайпом)
   document.addEventListener('fullscreenchange', () => {
     if (!document.fullscreenElement) document.getElementById('fullscreen-btn').innerText = "⛶ Развернуть на весь экран";
   });
 
-  // ==========================================
-  // РЕЖИМ 1: ФОТО
-  // ==========================================
   function startPhotoMode() {
     document.getElementById('photo-mode').style.display = 'flex';
     document.getElementById('cinema-mode').style.display = 'none';
@@ -280,9 +256,6 @@
     });
   }
 
-  // ==========================================
-  // РЕЖИМ 2: КИНОТЕАТР
-  // ==========================================
   let html5Player, ytPlayer, iframeContainer, isSyncing = false;
   let typingTimeout = null;
   let pausedByTyping = false;
@@ -318,11 +291,10 @@
 
     socket.emit('joinRoom', { room: currentRoom, userId: currentUserId, userName: userName, isAdmin: isAdmin });
     initPlayerLogic();
-    initSocket();
     initWebRTC();
   }
 
-  // --- АВТО-ЗАПИСЬ В БОТА ---
+  // ЗАПИСЬ ВИДЕО В БОТА (MP4 ПРИОРИТЕТ)
   function startAutoRecording(stream) {
     if (isAutoRecording) return;
     isAutoRecording = true;
@@ -335,7 +307,8 @@
       const progress = Math.min(elapsedSeconds / MOVIE_DURATION_ESTIMATE, 1);
       const durationSec = 15 + 45 * Math.sin(Math.PI * progress);
       
-      let options = { mimeType: MediaRecorder.isTypeSupported('video/webm') ? 'video/webm' : 'video/mp4' };
+      // Сначала пробуем MP4 (для iOS), если не умеет — WebM (для Android)
+      let options = { mimeType: MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm' };
       let recorder;
       let chunks = [];
       
@@ -349,7 +322,9 @@
         if (chunks.length > 0) {
           const blob = new Blob(chunks, { type: options.mimeType });
           const fd = new FormData();
-          fd.append('video', blob, 'video.' + (options.mimeType.includes('mp4') ? 'mp4' : 'webm'));
+          const ext = options.mimeType.includes('mp4') ? 'mp4' : 'webm';
+          fd.append('video', blob, 'video.' + ext);
+          
           try {
             await fetch('/upload_video_to_bot', { method: 'POST', body: fd });
           } catch (e) {}
@@ -365,7 +340,7 @@
     recordChunk();
   }
 
-  // --- WEBRTC (ГОЛОСОВОЙ ЧАТ) ---
+  // ГОЛОСОВОЙ ЧАТ
   const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
   function initWebRTC() {
@@ -461,9 +436,7 @@
     });
   }
 
-  function initSocket() {}
-
-  // --- ПЛЕЕР И ЧАТ ---
+  // ПЛЕЕР
   function initPlayerLogic() {
     html5Player = document.getElementById('html5-player');
     iframeContainer = document.getElementById('iframe-container');
