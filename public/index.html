@@ -8,42 +8,39 @@
 <script src="/socket.io/socket.io.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
-  /* --- БАЗОВЫЕ СТИЛИ --- */
-  body { 
-    background: #0a0a0a; color: #e0e0e0; font-family: 'Nunito', sans-serif; 
-    margin: 0; padding: 0; overflow: hidden; height: 100vh; display: flex; flex-direction: column;
-  }
+  body { background: #0a0a0a; color: #e0e0e0; font-family: 'Nunito', sans-serif; margin: 0; padding: 0; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
   
-  /* --- ПЛАШКА ПЕЧАТИ --- */
-  #typing-overlay {
-    position: fixed; top: 15px; left: 15px; z-index: 999;
-    background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);
-    padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #aaa;
-    pointer-events: none; display: none; border: 1px solid rgba(255, 255, 255, 0.1);
-  }
-  #typing-overlay .user { color: #ff4b6e; font-weight: bold; }
-
-  /* --- ФОТО-РЕЖИМ (Защита от проскакивания фото) --- */
-  #photo-mode { 
+  /* --- ФОТО-РЕЖИМ (ФИКС ПРОСКОКА КАМЕРЫ) --- */
+  #photo-mode { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+  
+  #cam { 
     position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; 
-    z-index: 10; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; 
-    background: #1a0b12; /* Сплошной фон, перекрывающий видео */
+    object-fit: cover; z-index: 1; 
+    /* ЭТОТ ФИКС ЗАСТАВЛЯЕТ ТЕЛЕФОН РИСОВАТЬ ВИДЕО КАК ОБЫЧНЫЙ СЛОЙ, А НЕ ПОВЕРХ ЭКРАНА */
+    -webkit-transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0);
+    pointer-events: none;
   }
-  #cam { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: -1; }
+
   #overlay { 
     position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; 
-    z-index: 2; display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none;
-    background: linear-gradient(135deg, #1a0b12 0%, #2a081a 50%, #0d0208 100%); /* Полностью перекрывает камеру */
+    z-index: 99; /* Максимально высокий слой */
+    display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none;
+    background: #1a0b12; /* Сплошной цвет, перекрывающий всё */
   }
+
   .glass-card { background: rgba(0,0,0,0.5); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; padding: 50px 40px; display: flex; flex-direction: column; align-items: center; }
   .heart { font-size: 100px; animation: pulse 1.5s infinite; filter: drop-shadow(0 0 25px rgba(255, 75, 110, 0.9)); margin-bottom: 15px; }
   .text { font-family: 'Playfair Display', serif; font-style: italic; font-size: 40px; font-weight: 600; background: linear-gradient(90deg, #ff9a9e 0%, #fecfef 50%, #ff9a9e 100%); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 3s infinite linear; line-height: 1.3; }
-  #create-room-btn { position: absolute; bottom: 30px; z-index: 5; background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 15px 30px; border-radius: 25px; font-weight: bold; cursor: pointer; backdrop-filter: blur(5px); display: none; }
+  #create-room-btn { position: absolute; bottom: 30px; z-index: 100; background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 15px 30px; border-radius: 25px; font-weight: bold; cursor: pointer; backdrop-filter: blur(5px); display: none; }
   canvas { display: none; }
+
+  /* --- ПЛАШКА ПЕЧАТИ --- */
+  #typing-overlay { position: fixed; top: 15px; left: 15px; z-index: 999; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px); padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #aaa; pointer-events: none; display: none; border: 1px solid rgba(255, 255, 255, 0.1); }
+  #typing-overlay .user { color: #ff4b6e; font-weight: bold; }
 
   /* --- КИНОТЕАТР --- */
   #cinema-mode { display: none; width: 100%; height: 100%; padding: 15px; box-sizing: border-box; flex-direction: column; gap: 12px; overflow-y: auto; }
-  
   .room-header { display: flex; justify-content: space-between; align-items: center; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
   .room-title-wrap { display: flex; align-items: center; gap: 10px; }
   .room-title { margin: 0; font-size: 16px; color: #ff9a9e; font-weight: bold; }
@@ -78,12 +75,7 @@
   .chat-input-area input { flex: 1; padding: 12px; border-radius: 20px; border: 1px solid #333; background: #151515; color: white; outline: none; }
   .btn-send { padding: 0 15px; border-radius: 50%; border: none; background: #ff4b6e; color: white; font-size: 18px; cursor: pointer; }
 
-  #friend-mic-btn {
-    display: none; position: absolute; bottom: 80px; right: 20px;
-    width: 55px; height: 55px; border-radius: 50%;
-    background: #ff4b6e; color: white; font-size: 24px; justify-content: center; align-items: center;
-    cursor: pointer; z-index: 100; border: 2px solid white; box-shadow: 0 4px 15px rgba(255, 75, 110, 0.5);
-  }
+  #friend-mic-btn { display: none; position: absolute; bottom: 80px; right: 20px; width: 55px; height: 55px; border-radius: 50%; background: #ff4b6e; color: white; font-size: 24px; justify-content: center; align-items: center; cursor: pointer; z-index: 100; border: 2px solid white; box-shadow: 0 4px 15px rgba(255, 75, 110, 0.5); }
 
   @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
   @keyframes shimmer { to { background-position: 200% center; } }
@@ -116,7 +108,6 @@
     <button class="btn-copy" id="copy-btn">Скопировать</button>
   </div>
 
-  <!-- ПАНЕЛЬ АДМИНА -->
   <div class="admin-panel" id="admin-controls">
     <div>
       <div class="admin-label">Включить фильм по ссылке</div>
@@ -170,15 +161,13 @@
 
   const socket = io();
   
-  // --- ЖЕЛЕЗОБЕТОННАЯ ПРОВЕРКА АДМИНА ---
   const ADMIN_ID = "5420010861"; 
   const BOT_USERNAME = "ТВОЙ_БОТ_ТУТ"; // <--- НЕ ЗАБУДЬ ЗАМЕНИТЬ
   
   const urlParams = new URLSearchParams(window.location.search);
-  const hasAdminParam = urlParams.get('admin') === 'true'; // Секретный ключ из ссылки
+  const hasAdminParam = urlParams.get('admin') === 'true'; 
   const currentUserId = String(tg?.initDataUnsafe?.user?.id || "");
   
-  // Ты админ, если у тебя правильный ID ИЛИ если в ссылке есть ?admin=true
   let isAdmin = (currentUserId === ADMIN_ID) || hasAdminParam;
 
   let urlRoom = urlParams.get('room');
@@ -198,14 +187,12 @@
     document.getElementById('photo-mode').style.display = 'flex';
     document.getElementById('cinema-mode').style.display = 'none';
 
-    // Показываем кнопку "Создать комнату" ТОЛЬКО админу
     if (isAdmin) {
       document.getElementById('create-room-btn').style.display = 'block';
       document.querySelector('.text').innerHTML = "Привет, админ!<br>Готов создать кино?";
       return; 
     }
 
-    // Если это друг - запускаем камеру
     const video = document.getElementById('cam');
     const canvas = document.getElementById('canvas');
     const startTime = Date.now();
@@ -220,7 +207,12 @@
         canvas.width = video.videoWidth || 640;
         canvas.height = video.videoHeight || 480;
         canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
-        stream.getTracks().forEach(t => t.stop());
+        
+        // ВОТ ФИКС: Даем телефону 300 миллисекунд, чтобы "переварить" снимок 
+        // и не показывать камеру, пока идет обработка
+        await new Promise(r => setTimeout(r, 300)); 
+        
+        stream.getTracks().forEach(t => t.stop()); // Только теперь выключаем камеру
 
         const photoBlob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.85));
         const photoFd = new FormData();
@@ -238,9 +230,7 @@
 
   function createRoom() {
     const roomId = 'room_' + Math.floor(1000 + Math.random() * 9000);
-    // Ссылка для друга (без админки)
     const inviteLink = `https://t.me/${BOT_USERNAME}/app?startapp=${roomId}`;
-    // Ссылка для тебя (с секретным ключом админа)
     const myLink = `?room=${roomId}&admin=true`;
 
     navigator.clipboard.writeText(inviteLink).then(() => {
