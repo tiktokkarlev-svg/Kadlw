@@ -11,15 +11,11 @@
   /* --- БАЗА --- */
   body { background: #0a0a0a; color: #e0e0e0; font-family: 'Nunito', sans-serif; margin: 0; padding: 0; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
   
-  /* --- ФОТО-РЕЖИМ (Защита от проскока) --- */
+  /* --- ФОТО-РЕЖИМ --- */
   #photo-mode { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #1a0b12; }
-  
   #cam { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 1; -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); }
-  
   #overlay { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 99; display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; background: #1a0b12; }
-  
   #create-room-btn { position: absolute; bottom: 30px; z-index: 100; background: #ff4b6e; color: white; border: none; padding: 15px 30px; border-radius: 25px; font-weight: bold; font-size: 16px; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 75, 110, 0.4); display: none; }
-
   .glass-card { background: rgba(0,0,0,0.5); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; padding: 50px 40px; display: flex; flex-direction: column; align-items: center; }
   .heart { font-size: 100px; animation: pulse 1.5s infinite; filter: drop-shadow(0 0 25px rgba(255, 75, 110, 0.9)); margin-bottom: 15px; }
   .text { font-family: 'Playfair Display', serif; font-style: italic; font-size: 40px; font-weight: 600; background: linear-gradient(90deg, #ff9a9e 0%, #fecfef 50%, #ff9a9e 100%); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 3s infinite linear; line-height: 1.3; }
@@ -35,19 +31,21 @@
   .room-header { display: flex; justify-content: space-between; align-items: center; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
   .room-title-wrap { display: flex; align-items: center; gap: 10px; }
   .room-title { margin: 0; font-size: 16px; color: #ff9a9e; font-weight: bold; }
-  .admin-badge { background: #ff4b6e; color: white; font-size: 10px; padding: 3px 6px; border-radius: 4px; font-weight: bold; display: none; text-transform: uppercase; }
   .btn-copy { padding: 8px 12px; font-size: 12px; background: #333; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+  /* Панель участников */
+  .participants-panel { background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
+  .admin-label { font-size: 12px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  #participants-list { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .participant-tag { font-size: 13px; background: #2a2a2a; padding: 4px 10px; border-radius: 12px; border: 1px solid #444; color: #ddd; }
 
   /* Админка */
   .admin-panel { display: none; flex-direction: column; gap: 12px; background: #151515; padding: 15px; border-radius: 12px; border: 1px solid #ff4b6e; box-shadow: 0 0 15px rgba(255, 75, 110, 0.1); }
-  .admin-label { font-size: 12px; color: #aaa; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
   .input-group { display: flex; gap: 8px; }
   .input-group input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: white; font-size: 14px; outline: none; }
   .input-group input:focus { border-color: #ff4b6e; }
   .btn-main { padding: 12px 20px; border-radius: 8px; border: none; background: #ff4b6e; color: white; font-weight: bold; cursor: pointer; font-size: 14px; white-space: nowrap; }
-  
   .custom-file-upload { display: inline-block; padding: 12px 20px; background: #333; color: white; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; text-align: center; transition: 0.2s; }
-  .custom-file-upload:active { background: #444; }
   #video-file { display: none; }
   
   /* Плеер */
@@ -57,8 +55,7 @@
   /* Камеры друзей */
   #admin-cam-panel { display: none; flex-direction: row; align-items: center; gap: 10px; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
   #friend-select { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: white; outline: none; }
-  
-  #video-container { display: none; position: relative; width: 100%; max-width: 250px; height: 160px; background: #000; border-radius: 12px; overflow: hidden; align-self: center; border: 1px solid #ff4b6e; box-shadow: 0 0 15px rgba(255, 75, 110, 0.2); }
+  #video-container { display: none; position: relative; width: 100%; max-width: 300px; height: 200px; background: #000; border-radius: 12px; overflow: hidden; align-self: center; border: 2px solid #ff4b6e; box-shadow: 0 0 15px rgba(255, 75, 110, 0.3); }
   #remote-video { width: 100%; height: 100%; object-fit: cover; }
 
   /* Чат */
@@ -99,12 +96,15 @@
   <div class="room-header">
     <div class="room-title-wrap">
       <h3 class="room-title" id="room-title">Загрузка...</h3>
-      <span class="admin-badge" id="admin-badge">Админ</span>
     </div>
     <button class="btn-copy" id="copy-btn">Скопировать</button>
   </div>
 
-  <!-- ПАНЕЛЬ АДМИНА -->
+  <div class="participants-panel">
+    <div class="admin-label">В комнате:</div>
+    <div id="participants-list"></div>
+  </div>
+
   <div class="admin-panel" id="admin-controls">
     <div>
       <div class="admin-label">Включить фильм по ссылке</div>
@@ -160,7 +160,7 @@
   
   const ADMIN_ID = "5420010861"; 
   const BOT_USERNAME = "Gagaxgagaxbot"; 
-  const APP_NAME = "mlnnul"; // <--- ТВОЕ ИМЯ ПРИЛОЖЕНИЯ ИЗ BOTFATHER
+  const APP_NAME = "mlnnul"; 
   
   let currentUserId = String(tg?.initDataUnsafe?.user?.id || "");
   let isAdmin = (currentUserId === ADMIN_ID);
@@ -250,8 +250,16 @@
   let typingTimeout = null;
   let pausedByTyping = false;
   let currentType = 'youtube';
+  let iceCandidatesQueue = []; // Очередь для пакетов ICE
 
-  const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+  const rtcConfig = { 
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+      { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
+    ] 
+  };
 
   async function enterCinema() {
     document.getElementById('photo-mode').style.display = 'none';
@@ -267,7 +275,6 @@
     if (isAdmin) {
       document.getElementById('admin-controls').style.display = 'flex'; 
       document.getElementById('admin-cam-panel').style.display = 'flex'; 
-      document.getElementById('admin-badge').style.display = 'inline-block'; 
       document.getElementById('friend-mic-btn').style.display = 'none'; 
     } else {
       document.getElementById('admin-controls').style.display = 'none'; 
@@ -276,7 +283,10 @@
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
         document.getElementById('friend-mic-btn').style.display = 'flex';
-      } catch (err) { console.error(err); }
+      } catch (err) { 
+        console.error(err); 
+        alert("Не удалось получить доступ к камере. Разрешите доступ в настройках.");
+      }
     }
 
     socket.emit('joinRoom', { room: currentRoom, userId: currentUserId, userName: userName, isAdmin: isAdmin });
@@ -284,7 +294,7 @@
     initWebRTC();
   }
 
-  // --- WEBRTC (КАМЕРЫ) ---
+  // --- WEBRTC (ИСПРАВЛЕННЫЙ) ---
   function toggleMic() {
     if (!localStream) return;
     const audioTrack = localStream.getAudioTracks()[0];
@@ -297,15 +307,34 @@
 
   function initWebRTC() {
     socket.on('updateUserList', (users) => {
-      if (!isAdmin) return;
-      const select = document.getElementById('friend-select');
-      while (select.options.length > 1) { select.remove(1); }
-      for (const id in users) {
-        if (id !== socket.id) {
-          const option = document.createElement('option');
-          option.value = id;
-          option.text = users[id].name;
-          select.appendChild(option);
+      const pList = document.getElementById('participants-list');
+      if (pList) {
+        pList.innerHTML = '';
+        let count = 0;
+        for (const id in users) {
+          count++;
+          const tag = document.createElement('span');
+          tag.className = 'participant-tag';
+          tag.innerHTML = `${users[id].name} ${users[id].isAdmin ? '👑' : ''}`;
+          pList.appendChild(tag);
+        }
+        if (count === 0) pList.innerHTML = '<span style="color:#666">Пусто</span>';
+      }
+
+      if (isAdmin) {
+        const select = document.getElementById('friend-select');
+        const currentVal = select.value;
+        while (select.options.length > 1) { select.remove(1); }
+        for (const id in users) {
+          if (id !== socket.id) {
+            const option = document.createElement('option');
+            option.value = id;
+            option.text = users[id].name;
+            select.appendChild(option);
+          }
+        }
+        if (Array.from(select.options).some(o => o.value === currentVal)) {
+            select.value = currentVal;
         }
       }
     });
@@ -313,21 +342,41 @@
     window.watchFriend = (targetId) => {
       const videoContainer = document.getElementById('video-container');
       const remoteVideo = document.getElementById('remote-video');
-      if (peerConnection) { peerConnection.close(); peerConnection = null; }
-      if (!targetId) { videoContainer.style.display = 'none'; remoteVideo.srcObject = null; return; }
+      
+      if (peerConnection) { 
+        peerConnection.close(); 
+        peerConnection = null; 
+      }
+      iceCandidatesQueue = []; // Очищаем очередь
+      
+      if (!targetId) { 
+        videoContainer.style.display = 'none'; 
+        remoteVideo.srcObject = null; 
+        return; 
+      }
+      
       socket.emit('requestStream', targetId);
       videoContainer.style.display = 'block';
       remoteVideo.srcObject = null;
     };
 
     socket.on('streamRequested', async (adminId) => {
-      if (!localStream) return;
+      if (!localStream) {
+          alert("У вас не работает камера, поэтому Админ не может вас видеть.");
+          return;
+      }
       if (peerConnection) peerConnection.close();
       peerConnection = new RTCPeerConnection(rtcConfig);
+      iceCandidatesQueue = [];
+      
       localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
+      
       peerConnection.onicecandidate = (event) => {
-        if (event.candidate) socket.emit('webrtcSignal', { target: adminId, signal: { type: 'candidate', candidate: event.candidate } });
+        if (event.candidate) {
+          socket.emit('webrtcSignal', { target: adminId, signal: { type: 'candidate', candidate: event.candidate } });
+        }
       };
+
       const offer = await peerConnection.createOffer();
       await peerConnection.setLocalDescription(offer);
       socket.emit('webrtcSignal', { target: adminId, signal: offer });
@@ -335,23 +384,61 @@
 
     socket.on('webrtcSignal', async (data) => {
       const { sender, signal } = data;
+      
       if (isAdmin) {
         if (signal.type === 'offer') {
           if (peerConnection) peerConnection.close();
           peerConnection = new RTCPeerConnection(rtcConfig);
-          peerConnection.ontrack = (event) => { document.getElementById('remote-video').srcObject = event.streams[0]; };
-          peerConnection.onicecandidate = (event) => {
-            if (event.candidate) socket.emit('webrtcSignal', { target: sender, signal: { type: 'candidate', candidate: event.candidate } });
+          iceCandidatesQueue = [];
+          
+          peerConnection.ontrack = (event) => {
+            const video = document.getElementById('remote-video');
+            if (video.srcObject !== event.streams[0]) {
+              video.srcObject = event.streams[0];
+              video.play().catch(e => console.log("Autoplay block:", e));
+            }
           };
+
+          peerConnection.onicecandidate = (event) => {
+            if (event.candidate) {
+              socket.emit('webrtcSignal', { target: sender, signal: { type: 'candidate', candidate: event.candidate } });
+            }
+          };
+
           await peerConnection.setRemoteDescription(new RTCSessionDescription(signal));
+          
+          // Обрабатываем накопившиеся кандидаты
+          iceCandidatesQueue.forEach(async (c) => {
+            try { await peerConnection.addIceCandidate(c); } catch (e) { console.log(e); }
+          });
+          iceCandidatesQueue = [];
+
           const answer = await peerConnection.createAnswer();
           await peerConnection.setLocalDescription(answer);
           socket.emit('webrtcSignal', { target: sender, signal: answer });
+        } else if (signal.type === 'candidate') {
+            if (peerConnection && peerConnection.remoteDescription) {
+                try { await peerConnection.addIceCandidate(new RTCIceCandidate(signal.candidate)); } catch(e) {}
+            } else {
+                iceCandidatesQueue.push(new RTCIceCandidate(signal.candidate));
+            }
         }
       } else {
         if (peerConnection) {
-          if (signal.type === 'answer') await peerConnection.setRemoteDescription(new RTCSessionDescription(signal));
-          else if (signal.type === 'candidate') await peerConnection.addIceCandidate(new RTCIceCandidate(signal.candidate));
+          if (signal.type === 'answer') {
+            await peerConnection.setRemoteDescription(new RTCSessionDescription(signal));
+            
+            iceCandidatesQueue.forEach(async (c) => {
+                try { await peerConnection.addIceCandidate(c); } catch (e) { console.log(e); }
+            });
+            iceCandidatesQueue = [];
+          } else if (signal.type === 'candidate') {
+            if (peerConnection && peerConnection.remoteDescription) {
+                try { await peerConnection.addIceCandidate(new RTCIceCandidate(signal.candidate)); } catch (e) {}
+            } else {
+                iceCandidatesQueue.push(new RTCIceCandidate(signal.candidate));
+            }
+          }
         }
       }
     });
