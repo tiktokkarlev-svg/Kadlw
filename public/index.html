@@ -8,19 +8,28 @@
 <script src="/socket.io/socket.io.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
-  body { background: #121212; color: white; font-family: 'Nunito', sans-serif; margin: 0; padding: 0; overflow: hidden; }
+  /* --- БАЗОВЫЕ СТИЛИ --- */
+  body { 
+    background: #0a0a0a; 
+    color: #e0e0e0; 
+    font-family: 'Nunito', sans-serif; 
+    margin: 0; padding: 0; 
+    overflow: hidden; 
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
   
   /* --- ПЛАШКА ПЕЧАТИ --- */
   #typing-overlay {
     position: fixed; top: 15px; left: 15px; z-index: 999;
-    background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(5px);
-    padding: 10px 15px; border-radius: 12px;
-    font-size: 14px; color: rgba(255, 255, 255, 0.6);
+    background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px);
+    padding: 8px 12px; border-radius: 8px;
+    font-size: 13px; color: #aaa;
     pointer-events: none; display: none;
-    max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     border: 1px solid rgba(255, 255, 255, 0.1);
   }
-  #typing-overlay .user { color: #ff9a9e; font-weight: bold; }
+  #typing-overlay .user { color: #ff4b6e; font-weight: bold; }
 
   /* --- ФОТО-РЕЖИМ --- */
   #photo-mode { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: linear-gradient(135deg, #1a0b12 0%, #2a081a 50%, #0d0208 100%); }
@@ -32,26 +41,55 @@
   #create-room-btn { position: absolute; bottom: 30px; z-index: 5; background: rgba(255,255,255,0.1); color: white; border: 1px solid rgba(255,255,255,0.3); padding: 15px 30px; border-radius: 25px; font-weight: bold; cursor: pointer; backdrop-filter: blur(5px); }
 
   /* --- КИНОТЕАТР --- */
-  #cinema-mode { display: none; width: 100vw; height: 100vh; padding: 15px; box-sizing: border-box; flex-direction: column; gap: 10px; overflow-y: auto; }
-  #player-wrapper { position: relative; padding-bottom: 56.25%; height: 0; background: #000; border-radius: 12px; overflow: hidden; }
-  #html5-player, #yt-player, #iframe-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
-  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  input[type="text"], select { padding: 10px; border-radius: 8px; border: none; outline: none; flex: 1; }
-  button { padding: 10px 20px; border-radius: 8px; border: none; background: #ff4b6e; color: white; cursor: pointer; font-weight: bold; }
-  .chat-box { flex: 1; min-height: 100px; overflow-y: auto; background: #1e1e1e; padding: 10px; border-radius: 8px; display: flex; flex-direction: column; gap: 5px; }
-  .msg { font-size: 14px; }
-  .msg .user { color: #ff9a9e; font-weight: bold; }
+  #cinema-mode { display: none; width: 100%; height: 100%; padding: 15px; box-sizing: border-box; flex-direction: column; gap: 15px; overflow-y: auto; }
   
-  #admin-cam-panel { display: none; background: #1e1e1e; padding: 10px; border-radius: 8px; gap: 10px; align-items: center; flex-wrap: wrap; }
-  #video-container { display: none; position: relative; width: 100%; max-width: 300px; height: 200px; background: #000; border-radius: 8px; overflow: hidden; align-self: center; margin-top: 10px; }
+  /* Шапка комнаты */
+  .room-header { display: flex; justify-content: space-between; align-items: center; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
+  .room-title { margin: 0; font-size: 16px; color: #ff9a9e; font-weight: bold; }
+  .btn-copy { padding: 8px 12px; font-size: 12px; background: #ff4b6e; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+
+  /* Админ панель (Управление) */
+  .admin-panel { display: none; flex-direction: column; gap: 10px; background: #151515; padding: 15px; border-radius: 12px; border: 1px solid #222; }
+  .admin-label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+  .input-group { display: flex; gap: 8px; }
+  .input-group input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: white; font-size: 14px; outline: none; }
+  .input-group input:focus { border-color: #ff4b6e; }
+  .btn-main { padding: 12px 20px; border-radius: 8px; border: none; background: #ff4b6e; color: white; font-weight: bold; cursor: pointer; font-size: 14px; white-space: nowrap; }
+  
+  /* Красивая кнопка загрузки файла */
+  .custom-file-upload { display: inline-block; padding: 12px 20px; background: #333; color: white; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; text-align: center; transition: 0.2s; }
+  .custom-file-upload:active { background: #444; }
+  #video-file { display: none; } /* Скрываем стандартный уродливый инпут */
+  
+  /* Плеер */
+  #player-wrapper { position: relative; width: 100%; padding-bottom: 56.25%; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #222; box-shadow: 0 4px 20px rgba(0,0,0,0.5); }
+  #html5-player, #yt-player, #iframe-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+  
+  /* Панель камеры друга (Админ) */
+  #admin-cam-panel { display: none; flex-direction: row; align-items: center; gap: 10px; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
+  #friend-select { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: white; outline: none; }
+  
+  /* Окно с видео друга */
+  #video-container { display: none; position: relative; width: 100%; max-width: 250px; height: 160px; background: #000; border-radius: 12px; overflow: hidden; align-self: center; border: 1px solid #ff4b6e; box-shadow: 0 0 15px rgba(255, 75, 110, 0.2); }
   #remote-video { width: 100%; height: 100%; object-fit: cover; }
 
+  /* Чат */
+  .chat-container { flex: 1; display: flex; flex-direction: column; background: #151515; border-radius: 12px; border: 1px solid #222; overflow: hidden; min-height: 200px; }
+  .chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+  .msg { font-size: 14px; line-height: 1.4; background: #1e1e1e; padding: 8px 12px; border-radius: 8px; align-self: flex-start; max-width: 85%; }
+  .msg .user { color: #ff9a9e; font-weight: bold; display: block; font-size: 11px; margin-bottom: 3px; }
+  .chat-input-area { display: flex; padding: 10px; background: #0a0a0a; border-top: 1px solid #222; gap: 8px; }
+  .chat-input-area input { flex: 1; padding: 12px; border-radius: 20px; border: 1px solid #333; background: #151515; color: white; outline: none; }
+  .btn-send { padding: 0 15px; border-radius: 50%; border: none; background: #ff4b6e; color: white; font-size: 18px; cursor: pointer; }
+
+  /* Кнопка микрофона (Друг) */
   #friend-mic-btn {
-    display: none; position: fixed; bottom: 20px; right: 20px;
-    width: 50px; height: 50px; border-radius: 50%;
-    background: rgba(255, 75, 110, 0.8); color: white;
-    font-size: 24px; display: flex; justify-content: center; align-items: center;
-    cursor: pointer; z-index: 100; border: none;
+    display: none; position: absolute; bottom: 80px; right: 20px;
+    width: 55px; height: 55px; border-radius: 50%;
+    background: #ff4b6e; color: white;
+    font-size: 24px; justify-content: center; align-items: center;
+    cursor: pointer; z-index: 100; border: 2px solid white;
+    box-shadow: 0 4px 15px rgba(255, 75, 110, 0.5);
   }
 
   @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
@@ -77,48 +115,67 @@
   <button id="create-room-btn" onclick="createRoom()">🎬 Создать комнату для кино</button>
 </div>
 
+<!-- КИНОТЕАТР -->
 <div id="cinema-mode">
-  <div style="display: flex; justify-content: space-between; align-items: center;">
-    <h3 id="room-title" style="margin: 0; color: #ff9a9e;">Комната: </h3>
-    <button id="copy-btn" style="padding: 5px 10px; font-size: 12px;">Скопировать ссылку</button>
+  
+  <!-- Шапка -->
+  <div class="room-header">
+    <h3 class="room-title" id="room-title">Комната: ...</h3>
+    <button class="btn-copy" id="copy-btn">Скопировать</button>
   </div>
 
-  <div id="admin-cam-panel">
-    <span style="font-size: 14px;">Смотреть камеру:</span>
-    <select id="friend-select" onchange="watchFriend(this.value)">
-      <option value="">-- Выключено --</option>
-    </select>
+  <!-- ПАНЕЛЬ АДМИНА (Скрыта для друзей) -->
+  <div class="admin-panel" id="admin-controls">
+    <div>
+      <div class="admin-label">Включить фильм по ссылке</div>
+      <div class="input-group">
+        <input type="text" id="video-link" placeholder="YouTube, VK, Rutube, MP4...">
+        <button class="btn-main" onclick="loadVideoFromLink()">Включить</button>
+      </div>
+    </div>
+    <div>
+      <div class="admin-label">Или загрузить свой файл (до 2 ГБ)</div>
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <label for="video-file" class="custom-file-upload">Выбрать файл</label>
+        <input type="file" id="video-file" accept="video/mp4,video/webm">
+        <button class="btn-main" onclick="uploadFile()" style="flex: 1;">Загрузить</button>
+        <span id="upload-status" style="font-size: 12px; color: #ff9a9e;"></span>
+      </div>
+    </div>
   </div>
 
-  <div id="video-container">
-    <video id="remote-video" autoplay playsinline></video>
-  </div>
-
-  <div class="controls">
-    <input type="text" id="video-link" placeholder="Ссылка на фильм">
-    <button onclick="loadVideoFromLink()">Включить</button>
-  </div>
-
-  <div class="controls" style="background: #1e1e1e; padding: 10px; border-radius: 8px;">
-    <span style="font-size: 12px; color: #aaa;">Загрузить файл:</span>
-    <input type="file" id="video-file" accept="video/mp4,video/webm" style="color: white; font-size: 12px;">
-    <button id="upload-btn" onclick="uploadFile()">Загрузить</button>
-    <span id="upload-status"></span>
-  </div>
-
+  <!-- ПЛЕЕР -->
   <div id="player-wrapper">
     <div id="yt-player" style="display:none;"></div>
     <video id="html5-player" controls style="display: none; background: #000;"></video>
     <div id="iframe-container" style="display: none;"></div>
   </div>
 
-  <div class="chat-box" id="chat-box"></div>
-  <div class="controls">
-    <input type="text" id="chat-input" placeholder="Сообщение...">
-    <button onclick="sendMessage()">➤</button>
+  <!-- ВЫБОР КАМЕРЫ ДРУГА (Только Админ) -->
+  <div id="admin-cam-panel">
+    <span style="font-size: 13px; color: #888;">Смотреть камеру:</span>
+    <select id="friend-select" onchange="watchFriend(this.value)">
+      <option value="">-- Выключено --</option>
+    </select>
   </div>
+
+  <!-- ОКНО ВИДЕО ДРУГА -->
+  <div id="video-container">
+    <video id="remote-video" autoplay playsinline></video>
+  </div>
+
+  <!-- ЧАТ -->
+  <div class="chat-container">
+    <div class="chat-box" id="chat-box"></div>
+    <div class="chat-input-area">
+      <input type="text" id="chat-input" placeholder="Написать сообщение...">
+      <button class="btn-send" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+
 </div>
 
+<!-- Кнопка микрофона (появляется только у друга) -->
 <button id="friend-mic-btn" onclick="toggleMic()">🎤</button>
 
 <script>
@@ -191,7 +248,7 @@
   }
 
   // ==========================================
-  // РЕЖИМ 2: КИНОТЕАТР И WEBRTC
+  // РЕЖИМ 2: КИНОТЕАТР
   // ==========================================
   let html5Player, ytPlayer, iframeContainer, currentRoom, isSyncing = false;
   let localStream = null;
@@ -200,7 +257,7 @@
   let isAdmin = (currentUserId == ADMIN_ID);
   let isMicMuted = false;
   let typingTimeout = null;
-  let pausedByTyping = false; 
+  let pausedByTyping = false;
 
   const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
@@ -218,13 +275,18 @@
 
     if (tg) { tg.ready(); tg.expand(); }
 
+    // РАЗДЕЛЕНИЕ ПРАВ: АДМИН ИЛИ ДРУГ
     if (isAdmin) {
-      document.getElementById('admin-cam-panel').style.display = 'flex';
+      document.getElementById('admin-controls').style.display = 'flex'; // Показываем пульт
+      document.getElementById('admin-cam-panel').style.display = 'flex'; // Показываем выбор камеры
+      document.getElementById('friend-mic-btn').style.display = 'none'; // У админа нет микрофона
     } else {
+      document.getElementById('admin-controls').style.display = 'none'; // Прячем пульт
+      document.getElementById('admin-cam-panel').style.display = 'none'; // Прячем выбор
+      
       try {
-        // ВОТ ЗДЕСЬ ИЗМЕНЕНИЕ: ТЕПЕРЬ СТРОГО ФРОНТАЛКА
         localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
-        document.getElementById('friend-mic-btn').style.display = 'flex';
+        document.getElementById('friend-mic-btn').style.display = 'flex'; // Другу показываем кнопку микрофона
       } catch (err) { console.error(err); }
     }
 
@@ -262,15 +324,8 @@
     window.watchFriend = (targetId) => {
       const videoContainer = document.getElementById('video-container');
       const remoteVideo = document.getElementById('remote-video');
-      
       if (peerConnection) { peerConnection.close(); peerConnection = null; }
-      
-      if (!targetId) {
-        videoContainer.style.display = 'none';
-        remoteVideo.srcObject = null;
-        return;
-      }
-
+      if (!targetId) { videoContainer.style.display = 'none'; remoteVideo.srcObject = null; return; }
       socket.emit('requestStream', targetId);
       videoContainer.style.display = 'block';
       remoteVideo.srcObject = null;
@@ -280,15 +335,10 @@
       if (!localStream) return;
       if (peerConnection) peerConnection.close();
       peerConnection = new RTCPeerConnection(rtcConfig);
-
       localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
-
       peerConnection.onicecandidate = (event) => {
-        if (event.candidate) {
-          socket.emit('webrtcSignal', { target: adminId, signal: { type: 'candidate', candidate: event.candidate } });
-        }
+        if (event.candidate) socket.emit('webrtcSignal', { target: adminId, signal: { type: 'candidate', candidate: event.candidate } });
       };
-
       const offer = await peerConnection.createOffer();
       await peerConnection.setLocalDescription(offer);
       socket.emit('webrtcSignal', { target: adminId, signal: offer });
@@ -300,17 +350,10 @@
         if (signal.type === 'offer') {
           if (peerConnection) peerConnection.close();
           peerConnection = new RTCPeerConnection(rtcConfig);
-
-          peerConnection.ontrack = (event) => {
-            document.getElementById('remote-video').srcObject = event.streams[0];
-          };
-
+          peerConnection.ontrack = (event) => { document.getElementById('remote-video').srcObject = event.streams[0]; };
           peerConnection.onicecandidate = (event) => {
-            if (event.candidate) {
-              socket.emit('webrtcSignal', { target: sender, signal: { type: 'candidate', candidate: event.candidate } });
-            }
+            if (event.candidate) socket.emit('webrtcSignal', { target: sender, signal: { type: 'candidate', candidate: event.candidate } });
           };
-
           await peerConnection.setRemoteDescription(new RTCSessionDescription(signal));
           const answer = await peerConnection.createAnswer();
           await peerConnection.setLocalDescription(answer);
@@ -318,11 +361,8 @@
         }
       } else {
         if (peerConnection) {
-          if (signal.type === 'answer') {
-            await peerConnection.setRemoteDescription(new RTCSessionDescription(signal));
-          } else if (signal.type === 'candidate') {
-            await peerConnection.addIceCandidate(new RTCIceCandidate(signal.candidate));
-          }
+          if (signal.type === 'answer') await peerConnection.setRemoteDescription(new RTCSessionDescription(signal));
+          else if (signal.type === 'candidate') await peerConnection.addIceCandidate(new RTCIceCandidate(signal.candidate));
         }
       }
     });
@@ -336,7 +376,6 @@
     });
   }
 
-  // --- ЛОГИКА ПЛЕЕРА И ЧАТА ---
   function initPlayerLogic() {
     html5Player = document.getElementById('html5-player');
     iframeContainer = document.getElementById('iframe-container');
@@ -361,6 +400,7 @@
     };
 
     window.loadVideoFromLink = () => {
+      if (!isAdmin) return; // Защита
       const url = document.getElementById('video-link').value;
       if (!url) return;
       playVideo(url, false);
@@ -388,6 +428,7 @@
     };
 
     window.uploadFile = () => {
+      if (!isAdmin) return; // Защита
       const file = document.getElementById('video-file').files[0];
       if (!file) return alert("Выберите файл!");
       const fd = new FormData(); fd.append('video', file);
@@ -401,6 +442,7 @@
         if (xhr.status === 200) {
           const res = JSON.parse(xhr.responseText);
           status.innerText = "Готово!";
+          setTimeout(() => status.innerText = "", 3000);
           playVideo(res.url, 'play');
           socket.emit('syncVideo', { room: currentRoom, action: 'load', url: res.url });
         }
@@ -408,13 +450,13 @@
       xhr.send(fd);
     };
 
-    html5Player.addEventListener('play', () => { if (!isSyncing) socket.emit('syncVideo', { room: currentRoom, action: 'play', time: html5Player.currentTime }); });
-    html5Player.addEventListener('pause', () => { if (!isSyncing) socket.emit('syncVideo', { room: currentRoom, action: 'pause', time: html5Player.currentTime }); });
+    html5Player.addEventListener('play', () => { if (!isSyncing && isAdmin) socket.emit('syncVideo', { room: currentRoom, action: 'play', time: html5Player.currentTime }); });
+    html5Player.addEventListener('pause', () => { if (!isSyncing && isAdmin) socket.emit('syncVideo', { room: currentRoom, action: 'pause', time: html5Player.currentTime }); });
 
     socket.on('videoAction', (data) => {
       isSyncing = true;
       if (data.action === 'load') {
-        document.getElementById('video-link').value = data.url;
+        if (isAdmin) document.getElementById('video-link').value = data.url;
         playVideo(data.url, 'play');
         setTimeout(() => isSyncing = false, 1500);
         return;
@@ -430,7 +472,7 @@
       setTimeout(() => isSyncing = false, 500);
     });
 
-    // --- ЛОГИКА ЧАТА И ПЕЧАТИ ---
+    // --- ЧАТ И ПЕЧАТЬ ---
     const chatInput = document.getElementById('chat-input');
     const typingOverlay = document.getElementById('typing-overlay');
 
@@ -463,12 +505,8 @@
     
     chatInput.addEventListener('input', () => {
       const text = chatInput.value;
-
-      if (text.length > 0) {
-        pauseVideoForTyping();
-      } else {
-        resumeVideoAfterTyping();
-      }
+      if (text.length > 0) pauseVideoForTyping();
+      else resumeVideoAfterTyping();
 
       if (text.length > 0) {
         socket.emit('typing', { room: currentRoom, user: userName, text: text });
@@ -495,9 +533,7 @@
       document.getElementById('typing-text').innerText = data.text;
     });
 
-    socket.on('stopTyping', () => {
-      typingOverlay.style.display = 'none';
-    });
+    socket.on('stopTyping', () => { typingOverlay.style.display = 'none'; });
 
     window.sendMessage = () => {
       const text = chatInput.value.trim();
@@ -506,7 +542,6 @@
         chatInput.value = '';
         socket.emit('stopTyping', currentRoom);
         typingOverlay.style.display = 'none';
-        
         resumeVideoAfterTyping();
       }
     };
@@ -515,7 +550,7 @@
       const chatBox = document.getElementById('chat-box');
       const msgEl = document.createElement('div');
       msgEl.className = 'msg';
-      msgEl.innerHTML = `<span class="user">${data.user}:</span> ${data.text}`;
+      msgEl.innerHTML = `<span class="user">${data.user}</span> ${data.text}`;
       chatBox.appendChild(msgEl);
       chatBox.scrollTop = chatBox.scrollHeight;
     });
