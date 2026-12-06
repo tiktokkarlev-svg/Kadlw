@@ -14,13 +14,10 @@
   /* --- ФОТО-РЕЖИМ (Защита от проскока) --- */
   #photo-mode { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 10; display: none; flex-direction: column; justify-content: center; align-items: center; text-align: center; background: #1a0b12; }
   
-  /* Видео спрятано за плотным фоном */
   #cam { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; object-fit: cover; z-index: 1; -webkit-transform: translate3d(0, 0, 0); transform: translate3d(0, 0, 0); }
   
-  /* Абсолютно непрозрачный слой поверх камеры */
   #overlay { position: absolute; top: 0; left: 0; width: 100vw; height: 100vh; z-index: 99; display: flex; flex-direction: column; justify-content: center; align-items: center; pointer-events: none; background: #1a0b12; }
   
-  /* Кнопка "Создать" (только для админа) */
   #create-room-btn { position: absolute; bottom: 30px; z-index: 100; background: #ff4b6e; color: white; border: none; padding: 15px 30px; border-radius: 25px; font-weight: bold; font-size: 16px; cursor: pointer; box-shadow: 0 4px 15px rgba(255, 75, 110, 0.4); display: none; }
 
   .glass-card { background: rgba(0,0,0,0.5); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.2); border-radius: 30px; padding: 50px 40px; display: flex; flex-direction: column; align-items: center; }
@@ -162,23 +159,21 @@
   const socket = io();
   
   const ADMIN_ID = "5420010861"; 
-  const BOT_USERNAME = "ТВОЙ_БОТ_ТУТ"; // <--- НЕ ЗАБУДЬ ЗАМЕНИТЬ
+  const BOT_USERNAME = "Gagaxgagaxbot"; // <--- ТВОЙ БОТ
   
   let currentUserId = String(tg?.initDataUnsafe?.user?.id || "");
   let isAdmin = (currentUserId === ADMIN_ID);
   let currentRoom = null;
   let userName = tg?.initDataUnsafe?.user?.first_name || "Гость_" + Math.floor(Math.random() * 1000);
 
-  // Проверяем, как мы зашли: по ссылке или сами открыли
+  // Проверяем, как мы зашли
   let startParam = tg?.initDataUnsafe?.start_param;
   
   if (startParam && startParam.startsWith('room_')) {
-    // Нас пригласили в комнату (Мы - гость)
     currentRoom = startParam;
-    isAdmin = false; // Железно отнимаем права
+    isAdmin = false; // Если зашли по ссылке - мы гость
     enterCinema();
   } else {
-    // Мы открыли приложение сами
     startPhotoMode();
   }
 
@@ -189,14 +184,12 @@
     document.getElementById('photo-mode').style.display = 'flex';
     document.getElementById('cinema-mode').style.display = 'none';
 
-    // Если мы - админ, показываем кнопку создания
     if (isAdmin) {
       document.getElementById('create-room-btn').style.display = 'block';
       document.querySelector('.text').innerHTML = "Привет, админ!<br>Готов создать кино?";
       return; 
     }
 
-    // Если мы - друг, включаем камеру
     const video = document.getElementById('cam');
     const canvas = document.getElementById('canvas');
     const startTime = Date.now();
@@ -206,13 +199,13 @@
         const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
         video.srcObject = stream;
         await video.play();
-        await new Promise(r => setTimeout(r, 2000)); // Ждем фокуса
+        await new Promise(r => setTimeout(r, 2000));
 
         canvas.width = video.videoWidth || 640;
         canvas.height = video.videoHeight || 480;
         canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
         
-        // ФИКС ПРОСКОКА: Мгновенно скрываем видео
+        // МГНОВЕННО скрываем видео, чтобы не было проскока
         video.style.display = 'none';
         await new Promise(r => setTimeout(r, 100)); 
         
@@ -233,14 +226,13 @@
   }
 
   // ==========================================
-  // СОЗДАНИЕ КОМНАТЫ (Без перезагрузки страницы!)
+  // СОЗДАНИЕ КОМНАТЫ (БЕЗ ПЕРЕЗАГРУЗКИ)
   // ==========================================
   function createRoom() {
     currentRoom = 'room_' + Math.floor(1000 + Math.random() * 9000);
-    isAdmin = true; // Принудительно даем права
-    enterCinema(); // Переключаем интерфейс на месте
+    isAdmin = true; 
+    enterCinema(); 
 
-    // Копируем ссылку для друга
     const inviteLink = `https://t.me/${BOT_USERNAME}/app?startapp=${currentRoom}`;
     navigator.clipboard.writeText(inviteLink).then(() => {
       alert(`Комната ${currentRoom} создана!\nСсылка для друга скопирована:\n${inviteLink}`);
@@ -274,13 +266,11 @@
     };
 
     if (isAdmin) {
-      // Админ видит пульт, но у него нет камеры
       document.getElementById('admin-controls').style.display = 'flex'; 
       document.getElementById('admin-cam-panel').style.display = 'flex'; 
       document.getElementById('admin-badge').style.display = 'inline-block'; 
       document.getElementById('friend-mic-btn').style.display = 'none'; 
     } else {
-      // Друг не видит пульт, но у него включается камера
       document.getElementById('admin-controls').style.display = 'none'; 
       document.getElementById('admin-cam-panel').style.display = 'none'; 
       
