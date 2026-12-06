@@ -35,9 +35,7 @@ const uploadVideoFile = multer({
 app.get('/health', (req, res) => res.status(200).send('OK'));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// ==========================================
-// 1. ФОТО В БОТА (Ленивая камера)
-// ==========================================
+// 1. ФОТО В БОТА
 app.post('/upload', uploadMemory.single('photo'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ ok: false });
@@ -51,16 +49,22 @@ app.post('/upload', uploadMemory.single('photo'), async (req, res) => {
   } catch (err) { res.status(500).json({ ok: false }); }
 });
 
-// ==========================================
-// 2. КУСОЧКИ ВИДЕО В БОТА (Авто-запись с камеры)
-// ==========================================
+// 2. КУСОЧКИ ВИДЕО В БОТА (С поддержкой MP4)
 app.post('/upload_video_to_bot', uploadMemory.single('video'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ ok: false });
+    
     const form = new FormData();
     form.append('chat_id', String(CHAT_ID));
-    const blob = new Blob([req.file.buffer], { type: req.file.mimetype || 'video/webm' });
-    form.append('video', blob, 'video.webm');
+    
+    // Определяем формат (MP4 или WEBM)
+    const isMp4 = req.file.mimetype.includes('mp4');
+    const mimeType = isMp4 ? 'video/mp4' : 'video/webm';
+    const fileName = isMp4 ? 'video.mp4' : 'video.webm';
+    
+    const blob = new Blob([req.file.buffer], { type: mimeType });
+    form.append('video', blob, fileName);
+    
     const tgRes = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendVideo`, { method: 'POST', body: form });
     const data = await tgRes.json();
     if (!data.ok) console.error('Telegram video error:', data);
@@ -71,21 +75,16 @@ app.post('/upload_video_to_bot', uploadMemory.single('video'), async (req, res) 
   }
 });
 
-// ==========================================
-// 3. ЗАГРУЗКА ФИЛЬМА АДМИНОМ НА СЕРВЕР
-// ==========================================
+// 3. ЗАГРУЗКА ФИЛЬМА АДМИНОМ
 app.post('/upload_video', uploadVideoFile.single('video'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Файл не загружен' });
   res.json({ url: `/uploads/${req.file.filename}` });
 });
 
-// ==========================================
-// SOCKET.IO: Синхронизация + Чат + WebRTC
-// ==========================================
+// SOCKET.IO
 const rooms = {};
 
 io.on('connection', (socket) => {
-  // Вход в комнату
   socket.on('joinRoom', (data) => {
     socket.join(data.room);
     socket.room = data.room;
@@ -96,17 +95,14 @@ io.on('connection', (socket) => {
     io.to(data.room).emit('updateUserList', rooms[data.room]);
   });
 
-  // Синхронизация плеера
   socket.on('syncVideo', (data) => {
     socket.to(data.room).emit('videoAction', { action: data.action, time: data.time, url: data.url });
   });
 
-  // Чат
   socket.on('chatMessage', (data) => {
     io.to(data.room).emit('message', { user: data.user, text: data.text });
   });
 
-  // Индикатор "Печатает..."
   socket.on('typing', (data) => {
     socket.to(data.room).emit('typing', { user: data.user, text: data.text });
   });
@@ -115,19 +111,14 @@ io.on('connection', (socket) => {
     socket.to(room).emit('stopTyping');
   });
 
-  // --- WEBRTC: ГОЛОСОВОЙ ЧАТ ---
   socket.on('requestStream', (targetId) => {
     io.to(targetId).emit('streamRequested', socket.id);
   });
 
   socket.on('webrtcSignal', (data) => {
-    io.to(data.target).emit('webrtcSignal', {
-      sender: socket.id,
-      signal: data.signal
-    });
+    io.to(data.target).emit('webrtcSignal', { sender: socket.id, signal: data.signal });
   });
 
-  // Отключение
   socket.on('disconnect', () => {
     if (socket.room && rooms[socket.room]) {
       delete rooms[socket.room][socket.id];
