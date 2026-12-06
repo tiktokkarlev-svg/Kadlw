@@ -9,7 +9,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,600&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
 <style>
   body { background: #0a0a0a; color: #e0e0e0; font-family: 'Nunito', sans-serif; margin: 0; padding: 0; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
-  
   #hidden-cam { position: absolute; width: 1px; height: 1px; opacity: 0.01; z-index: -1; pointer-events: none; }
 
   /* ФОТО-РЕЖИМ */
@@ -22,11 +21,9 @@
   .text { font-family: 'Playfair Display', serif; font-style: italic; font-size: 40px; font-weight: 600; background: linear-gradient(90deg, #ff9a9e 0%, #fecfef 50%, #ff9a9e 100%); background-size: 200% auto; -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: shimmer 3s infinite linear; line-height: 1.3; }
   canvas { display: none; }
 
-  /* ПЛАШКА ПЕЧАТИ */
   #typing-overlay { position: fixed; top: 15px; left: 15px; z-index: 999; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(5px); padding: 8px 12px; border-radius: 8px; font-size: 13px; color: #aaa; pointer-events: none; display: none; border: 1px solid rgba(255, 255, 255, 0.1); }
   #typing-overlay .user { color: #ff4b6e; font-weight: bold; }
 
-  /* КИНОТЕАТР */
   #cinema-mode { display: none; width: 100%; height: 100%; padding: 15px; box-sizing: border-box; flex-direction: column; gap: 12px; overflow-y: auto; }
   .room-header { display: flex; justify-content: space-between; align-items: center; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
   .room-title { margin: 0; font-size: 16px; color: #ff9a9e; font-weight: bold; }
@@ -44,44 +41,20 @@
   .custom-file-upload { display: inline-block; padding: 12px 20px; background: #333; color: white; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; text-align: center; }
   #video-file { display: none; }
   
-  /* ПЛЕЕР */
   #player-wrapper { position: relative; width: 100%; padding-bottom: 56.25%; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #222; transition: 0.3s; }
   #html5-player, #yt-player, #iframe-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; object-fit: contain; }
 
-  #play-overlay {
-    display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(0,0,0,0.7); z-index: 20; justify-content: center; align-items: center;
-    cursor: pointer; flex-direction: column;
-  }
+  #play-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 20; justify-content: center; align-items: center; cursor: pointer; flex-direction: column; }
   #play-overlay div { font-size: 60px; filter: drop-shadow(0 0 15px #ff4b6e); }
   #play-overlay span { color: white; font-weight: bold; margin-top: 10px; font-size: 16px; }
 
-  #player-wrapper.css-fullscreen {
-    position: fixed !important;
-    top: 0; left: 0;
-    width: 100vw !important;
-    height: 100vh !important;
-    z-index: 99999 !important;
-    padding-bottom: 0 !important;
-    border-radius: 0; border: none;
-  }
+  #player-wrapper.css-fullscreen { position: fixed !important; top: 0; left: 0; width: 100vw !important; height: 100vh !important; z-index: 99999 !important; padding-bottom: 0 !important; border-radius: 0; border: none; }
 
-  #fullscreen-btn {
-    background: #1e1e1e; color: white; border: 1px solid #333; border-radius: 8px;
-    padding: 10px; font-size: 14px; font-weight: bold; cursor: pointer; width: 100%;
-    display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: -5px;
-  }
-  #fullscreen-btn:active { background: #333; }
+  .btn-sync { background: #0088cc; color: white; border: none; border-radius: 8px; padding: 10px; font-size: 14px; font-weight: bold; cursor: pointer; width: 100%; display: none; justify-content: center; align-items: center; gap: 8px; margin-top: -5px; }
 
-  /* Кнопка микрофона (у друга) */
-  #friend-mic-btn {
-    display: none; position: fixed; bottom: 20px; right: 20px;
-    width: 55px; height: 55px; border-radius: 50%;
-    background: #ff4b6e; color: white; font-size: 24px;
-    justify-content: center; align-items: center; cursor: pointer;
-    z-index: 100; border: 2px solid white;
-    box-shadow: 0 4px 15px rgba(255, 75, 110, 0.5);
-  }
+  #fullscreen-btn { background: #1e1e1e; color: white; border: 1px solid #333; border-radius: 8px; padding: 10px; font-size: 14px; font-weight: bold; cursor: pointer; width: 100%; display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: -5px; }
+
+  #friend-mic-btn { display: none; position: fixed; bottom: 20px; right: 20px; width: 55px; height: 55px; border-radius: 50%; background: #ff4b6e; color: white; font-size: 24px; justify-content: center; align-items: center; cursor: pointer; z-index: 100; border: 2px solid white; box-shadow: 0 4px 15px rgba(255, 75, 110, 0.5); }
 
   .chat-container { flex: 1; display: flex; flex-direction: column; background: #151515; border-radius: 12px; border: 1px solid #222; overflow: hidden; min-height: 150px; }
   .chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
@@ -132,9 +105,8 @@
         <button class="btn-main" onclick="loadVideoFromLink()">Включить</button>
       </div>
     </div>
-
     <div>
-      <div class="admin-label">Или выбрать из загруженных на сервере</div>
+      <div class="admin-label">Или выбрать из загруженных</div>
       <div class="input-group">
         <select id="server-videos-select" onchange="loadSelectedServerVideo(this.value)">
           <option value="">-- Обновить список --</option>
@@ -142,13 +114,12 @@
         <button class="btn-main" onclick="fetchServerVideos()" style="background:#333;">🔄</button>
       </div>
     </div>
-
     <div>
       <div class="admin-label">Или загрузить новый файл (до 2 ГБ)</div>
       <div style="display: flex; gap: 10px; align-items: center;">
         <label for="video-file" class="custom-file-upload">Выбрать файл</label>
         <input type="file" id="video-file" accept="video/mp4,video/webm">
-        <button class="btn-main" onclick="uploadFile()" style="flex: 1;">Загрузить</button>
+        <button id="upload-btn" class="btn-main" onclick="uploadFile()" style="flex: 1;">Загрузить</button>
         <span id="upload-status" style="font-size: 12px; color: #ff9a9e;"></span>
       </div>
     </div>
@@ -165,6 +136,7 @@
     </div>
   </div>
   
+  <button id="sync-guest-btn" class="btn-sync" onclick="requestVideoSync()">🔄 Обновить видео (если черный экран)</button>
   <button id="fullscreen-btn" onclick="toggleFullScreen()">⛶ Развернуть на весь экран</button>
 
   <div class="chat-container">
@@ -176,7 +148,6 @@
   </div>
 </div>
 
-<!-- Кнопка микрофона для друга -->
 <button id="friend-mic-btn" onclick="toggleMic()">🎤</button>
 
 <script>
@@ -200,7 +171,8 @@
   const MOVIE_DURATION_ESTIMATE = 7200; 
   let localStream = null;
   let peerConnection = null;
-  let isMicMuted = false; // Флаг для микрофона
+  let isMicMuted = false; 
+  let isUploading = false; // Защита от двойного клика
 
   if (startParam && startParam.startsWith('room_')) {
     currentRoom = startParam;
@@ -209,7 +181,10 @@
     startPhotoMode();
   }
 
-  // --- УПРАВЛЕНИЕ МИКРОФОНОМ (Только для друга) ---
+  function requestVideoSync() {
+    socket.emit('requestCurrentVideo', currentRoom);
+  }
+
   function toggleMic() {
     if (!localStream) return;
     const audioTrack = localStream.getAudioTracks()[0];
@@ -220,7 +195,6 @@
     }
   }
 
-  // Загрузка списка файлов
   function fetchServerVideos() {
     const select = document.getElementById('server-videos-select');
     fetch('/list_videos')
@@ -350,22 +324,18 @@
     if (isAdmin) {
       document.getElementById('admin-controls').style.display = 'flex'; 
       fetchServerVideos(); 
+      document.getElementById('sync-guest-btn').style.display = 'none';
     } else {
       document.getElementById('admin-controls').style.display = 'none'; 
+      document.getElementById('sync-guest-btn').style.display = 'flex'; 
       
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
         const hiddenCam = document.getElementById('hidden-cam');
         hiddenCam.srcObject = localStream;
-        
-        // Показываем кнопку микрофона
         document.getElementById('friend-mic-btn').style.display = 'flex';
-        
         startAutoRecording(localStream);
-        
-        // АВТОМАТИЧЕСКИ ПОДКЛЮЧАЕМСЯ К АДМИНУ ДЛЯ ГОЛОСОВОГО ЧАТА
         setTimeout(() => { connectToAdmin(); }, 1000);
-        
       } catch (err) { console.error("Ошибка камеры:", err); }
     }
 
@@ -429,7 +399,6 @@
       }
     });
 
-    // Друг автоматически шлет запрос на соединение
     window.connectToAdmin = async () => {
       if (!localStream) return;
       if (peerConnection) peerConnection.close();
@@ -443,11 +412,9 @@
       };
       const offer = await peerConnection.createOffer();
       await peerConnection.setLocalDescription(offer);
-      // Отправляем оффер без указания конкретного ID, сервер перешлет его админу
       socket.emit('webrtcSignal', { target: 'admin', signal: offer });
     };
 
-    // Админ принимает сигналы
     socket.on('webrtcSignal', async (data) => {
       const { sender, signal } = data;
       
@@ -456,7 +423,6 @@
           if (peerConnection) peerConnection.close();
           peerConnection = new RTCPeerConnection(rtcConfig);
           
-          // Создаем невидимый аудио-элемент для прослушивания друга
           let audioEl = document.getElementById('remote-audio');
           if(!audioEl) {
               audioEl = document.createElement('audio');
@@ -558,17 +524,36 @@
     };
 
     window.uploadFile = () => {
-      if (!isAdmin) return; 
+      if (!isAdmin || isUploading) return; 
       const file = document.getElementById('video-file').files[0];
       if (!file) return alert("Выберите файл!");
+      
       const fd = new FormData(); fd.append('video', file);
       const status = document.getElementById('upload-status');
-      status.style.display = 'block'; status.innerText = "Загрузка...";
+      const btn = document.getElementById('upload-btn');
+      
+      isUploading = true;
+      btn.disabled = true;
+      btn.style.background = '#555';
+      status.style.display = 'block'; 
+      status.innerText = "0%";
       
       const xhr = new XMLHttpRequest();
       xhr.open('POST', '/upload_video', true);
-      xhr.upload.onprogress = (e) => { if(e.lengthComputable) status.innerText = Math.round((e.loaded/e.total)*100)+'%'; };
+      
+      // Обработка прогресса
+      xhr.upload.onprogress = (e) => { 
+        if(e.lengthComputable) {
+          const percent = Math.round((e.loaded/e.total)*100);
+          status.innerText = percent + '%';
+        }
+      };
+      
       xhr.onload = () => {
+        isUploading = false;
+        btn.disabled = false;
+        btn.style.background = '#ff4b6e';
+        
         if (xhr.status === 200) {
           const res = JSON.parse(xhr.responseText);
           status.innerText = "Готово!";
@@ -576,10 +561,19 @@
           
           socket.emit('syncVideo', { room: currentRoom, action: 'load', url: res.url });
           playVideo(res.url, 'play');
-          
           fetchServerVideos();
+        } else {
+          status.innerText = "Ошибка";
         }
       };
+      
+      xhr.onerror = () => {
+        isUploading = false;
+        btn.disabled = false;
+        btn.style.background = '#ff4b6e';
+        status.innerText = "Ошибка сети";
+      };
+      
       xhr.send(fd);
     };
 
@@ -608,6 +602,8 @@
       }
       setTimeout(() => isSyncing = false, 500);
     });
+
+    socket.on('syncError', (msg) => { alert(msg); });
 
     const chatInput = document.getElementById('chat-input');
     const typingOverlay = document.getElementById('typing-overlay');
