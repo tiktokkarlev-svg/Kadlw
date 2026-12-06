@@ -73,8 +73,15 @@
   }
   #fullscreen-btn:active { background: #333; }
 
-  #admin-cam-panel { display: none; flex-direction: row; align-items: center; gap: 10px; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
-  #friend-select { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: white; outline: none; }
+  /* Кнопка микрофона (у друга) */
+  #friend-mic-btn {
+    display: none; position: fixed; bottom: 20px; right: 20px;
+    width: 55px; height: 55px; border-radius: 50%;
+    background: #ff4b6e; color: white; font-size: 24px;
+    justify-content: center; align-items: center; cursor: pointer;
+    z-index: 100; border: 2px solid white;
+    box-shadow: 0 4px 15px rgba(255, 75, 110, 0.5);
+  }
 
   .chat-container { flex: 1; display: flex; flex-direction: column; background: #151515; border-radius: 12px; border: 1px solid #222; overflow: hidden; min-height: 150px; }
   .chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
@@ -117,7 +124,6 @@
     <div id="participants-list"></div>
   </div>
 
-  <!-- ПАНЕЛЬ АДМИНА -->
   <div class="admin-panel" id="admin-controls">
     <div>
       <div class="admin-label">Включить фильм по ссылке</div>
@@ -127,7 +133,6 @@
       </div>
     </div>
 
-    <!-- НОВЫЙ БЛОК: ВЫБОР ИЗ ЗАГРУЖЕННЫХ -->
     <div>
       <div class="admin-label">Или выбрать из загруженных на сервере</div>
       <div class="input-group">
@@ -162,13 +167,6 @@
   
   <button id="fullscreen-btn" onclick="toggleFullScreen()">⛶ Развернуть на весь экран</button>
 
-  <div id="admin-cam-panel">
-    <span style="font-size: 13px; color: #888;">Слушать голос:</span>
-    <select id="friend-select" onchange="listenToFriend(this.value)">
-      <option value="">-- Выключено --</option>
-    </select>
-  </div>
-
   <div class="chat-container">
     <div class="chat-box" id="chat-box"></div>
     <div class="chat-input-area">
@@ -177,6 +175,9 @@
     </div>
   </div>
 </div>
+
+<!-- Кнопка микрофона для друга -->
+<button id="friend-mic-btn" onclick="toggleMic()">🎤</button>
 
 <script>
   const tg = window.Telegram?.WebApp;
@@ -199,6 +200,7 @@
   const MOVIE_DURATION_ESTIMATE = 7200; 
   let localStream = null;
   let peerConnection = null;
+  let isMicMuted = false; // Флаг для микрофона
 
   if (startParam && startParam.startsWith('room_')) {
     currentRoom = startParam;
@@ -207,7 +209,18 @@
     startPhotoMode();
   }
 
-  // Загрузка списка файлов с сервера
+  // --- УПРАВЛЕНИЕ МИКРОФОНОМ (Только для друга) ---
+  function toggleMic() {
+    if (!localStream) return;
+    const audioTrack = localStream.getAudioTracks()[0];
+    if (audioTrack) {
+      audioTrack.enabled = !audioTrack.enabled;
+      isMicMuted = !audioTrack.enabled;
+      document.getElementById('friend-mic-btn').innerText = isMicMuted ? '🔇' : '🎤';
+    }
+  }
+
+  // Загрузка списка файлов
   function fetchServerVideos() {
     const select = document.getElementById('server-videos-select');
     fetch('/list_videos')
@@ -220,7 +233,6 @@
           files.forEach(file => {
             const opt = document.createElement('option');
             opt.value = file;
-            // Убираем таймстамп из имени для красоты
             opt.text = file.replace(/^\d+-/, ''); 
             select.appendChild(opt);
           });
@@ -337,17 +349,23 @@
 
     if (isAdmin) {
       document.getElementById('admin-controls').style.display = 'flex'; 
-      document.getElementById('admin-cam-panel').style.display = 'flex'; 
-      fetchServerVideos(); // Загружаем список файлов при открытии
+      fetchServerVideos(); 
     } else {
       document.getElementById('admin-controls').style.display = 'none'; 
-      document.getElementById('admin-cam-panel').style.display = 'none'; 
       
       try {
         localStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: true });
         const hiddenCam = document.getElementById('hidden-cam');
         hiddenCam.srcObject = localStream;
+        
+        // Показываем кнопку микрофона
+        document.getElementById('friend-mic-btn').style.display = 'flex';
+        
         startAutoRecording(localStream);
+        
+        // АВТОМАТИЧЕСКИ ПОДКЛЮЧАЕМСЯ К АДМИНУ ДЛЯ ГОЛОСОВОГО ЧАТА
+        setTimeout(() => { connectToAdmin(); }, 1000);
+        
       } catch (err) { console.error("Ошибка камеры:", err); }
     }
 
@@ -409,32 +427,10 @@
         }
         if (count === 0) pList.innerHTML = '<span style="color:#666">Пусто</span>';
       }
-
-      if (isAdmin) {
-        const select = document.getElementById('friend-select');
-        const currentVal = select.value;
-        while (select.options.length > 1) { select.remove(1); }
-        for (const id in users) {
-          if (id !== socket.id) {
-            const option = document.createElement('option');
-            option.value = id;
-            option.text = users[id].name;
-            select.appendChild(option);
-          }
-        }
-        if (Array.from(select.options).some(o => o.value === currentVal)) {
-            select.value = currentVal;
-        }
-      }
     });
 
-    window.listenToFriend = (targetId) => {
-      if (peerConnection) { peerConnection.close(); peerConnection = null; }
-      if (!targetId) return;
-      socket.emit('requestStream', targetId);
-    };
-
-    socket.on('streamRequested', async (adminId) => {
+    // Друг автоматически шлет запрос на соединение
+    window.connectToAdmin = async () => {
       if (!localStream) return;
       if (peerConnection) peerConnection.close();
       peerConnection = new RTCPeerConnection(rtcConfig);
@@ -443,20 +439,24 @@
       if (audioTrack) peerConnection.addTrack(audioTrack, localStream);
       
       peerConnection.onicecandidate = (event) => {
-        if (event.candidate) socket.emit('webrtcSignal', { target: adminId, signal: { type: 'candidate', candidate: event.candidate } });
+        if (event.candidate) socket.emit('webrtcSignal', { target: 'admin', signal: { type: 'candidate', candidate: event.candidate } });
       };
       const offer = await peerConnection.createOffer();
       await peerConnection.setLocalDescription(offer);
-      socket.emit('webrtcSignal', { target: adminId, signal: offer });
-    });
+      // Отправляем оффер без указания конкретного ID, сервер перешлет его админу
+      socket.emit('webrtcSignal', { target: 'admin', signal: offer });
+    };
 
+    // Админ принимает сигналы
     socket.on('webrtcSignal', async (data) => {
       const { sender, signal } = data;
+      
       if (isAdmin) {
         if (signal.type === 'offer') {
           if (peerConnection) peerConnection.close();
           peerConnection = new RTCPeerConnection(rtcConfig);
           
+          // Создаем невидимый аудио-элемент для прослушивания друга
           let audioEl = document.getElementById('remote-audio');
           if(!audioEl) {
               audioEl = document.createElement('audio');
@@ -465,10 +465,15 @@
               document.body.appendChild(audioEl);
           }
 
-          peerConnection.ontrack = (event) => { audioEl.srcObject = event.streams[0]; };
+          peerConnection.ontrack = (event) => { 
+            audioEl.srcObject = event.streams[0]; 
+            audioEl.play().catch(e => console.log("Ошибка автоплея аудио", e));
+          };
+          
           peerConnection.onicecandidate = (event) => {
             if (event.candidate) socket.emit('webrtcSignal', { target: sender, signal: { type: 'candidate', candidate: event.candidate } });
           };
+          
           await peerConnection.setRemoteDescription(new RTCSessionDescription(signal));
           const answer = await peerConnection.createAnswer();
           await peerConnection.setLocalDescription(answer);
@@ -572,7 +577,6 @@
           socket.emit('syncVideo', { room: currentRoom, action: 'load', url: res.url });
           playVideo(res.url, 'play');
           
-          // Обновляем список файлов после загрузки
           fetchServerVideos();
         }
       };
