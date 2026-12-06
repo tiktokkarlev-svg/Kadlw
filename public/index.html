@@ -10,7 +10,6 @@
 <style>
   body { background: #0a0a0a; color: #e0e0e0; font-family: 'Nunito', sans-serif; margin: 0; padding: 0; overflow: hidden; height: 100vh; display: flex; flex-direction: column; }
   
-  /* Скрытая камера для записи */
   #hidden-cam { position: absolute; width: 1px; height: 1px; opacity: 0.01; z-index: -1; pointer-events: none; }
 
   /* ФОТО-РЕЖИМ */
@@ -40,28 +39,40 @@
 
   .admin-panel { display: none; flex-direction: column; gap: 12px; background: #151515; padding: 15px; border-radius: 12px; border: 1px solid #ff4b6e; box-shadow: 0 0 15px rgba(255, 75, 110, 0.1); }
   .input-group { display: flex; gap: 8px; }
-  .input-group input { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: white; font-size: 14px; outline: none; }
+  .input-group input, .input-group select { flex: 1; padding: 12px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: white; font-size: 14px; outline: none; }
   .btn-main { padding: 12px 20px; border-radius: 8px; border: none; background: #ff4b6e; color: white; font-weight: bold; cursor: pointer; font-size: 14px; white-space: nowrap; }
   .custom-file-upload { display: inline-block; padding: 12px 20px; background: #333; color: white; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; text-align: center; }
   #video-file { display: none; }
   
   /* ПЛЕЕР */
-  #player-wrapper { position: relative; width: 100%; padding-bottom: 56.25%; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #222; }
-  #html5-player, #yt-player, #iframe-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+  #player-wrapper { position: relative; width: 100%; padding-bottom: 56.25%; background: #000; border-radius: 12px; overflow: hidden; border: 1px solid #222; transition: 0.3s; }
+  #html5-player, #yt-player, #iframe-container iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; object-fit: contain; }
 
-  /* Кнопка полного экрана */
+  #play-overlay {
+    display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7); z-index: 20; justify-content: center; align-items: center;
+    cursor: pointer; flex-direction: column;
+  }
+  #play-overlay div { font-size: 60px; filter: drop-shadow(0 0 15px #ff4b6e); }
+  #play-overlay span { color: white; font-weight: bold; margin-top: 10px; font-size: 16px; }
+
+  #player-wrapper.css-fullscreen {
+    position: fixed !important;
+    top: 0; left: 0;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 99999 !important;
+    padding-bottom: 0 !important;
+    border-radius: 0; border: none;
+  }
+
   #fullscreen-btn {
     background: #1e1e1e; color: white; border: 1px solid #333; border-radius: 8px;
     padding: 10px; font-size: 14px; font-weight: bold; cursor: pointer; width: 100%;
     display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: -5px;
-    transition: 0.2s;
   }
   #fullscreen-btn:active { background: #333; }
 
-  #player-wrapper:fullscreen { padding-bottom: 0; width: 100vw; height: 100vh; border-radius: 0; border: none; }
-  #player-wrapper:-webkit-full-screen { padding-bottom: 0; width: 100vw; height: 100vh; border-radius: 0; border: none; }
-
-  /* Камеры и чат */
   #admin-cam-panel { display: none; flex-direction: row; align-items: center; gap: 10px; background: #151515; padding: 12px 15px; border-radius: 12px; border: 1px solid #222; }
   #friend-select { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #333; background: #0a0a0a; color: white; outline: none; }
 
@@ -106,6 +117,7 @@
     <div id="participants-list"></div>
   </div>
 
+  <!-- ПАНЕЛЬ АДМИНА -->
   <div class="admin-panel" id="admin-controls">
     <div>
       <div class="admin-label">Включить фильм по ссылке</div>
@@ -114,8 +126,20 @@
         <button class="btn-main" onclick="loadVideoFromLink()">Включить</button>
       </div>
     </div>
+
+    <!-- НОВЫЙ БЛОК: ВЫБОР ИЗ ЗАГРУЖЕННЫХ -->
     <div>
-      <div class="admin-label">Или загрузить файл (до 2 ГБ)</div>
+      <div class="admin-label">Или выбрать из загруженных на сервере</div>
+      <div class="input-group">
+        <select id="server-videos-select" onchange="loadSelectedServerVideo(this.value)">
+          <option value="">-- Обновить список --</option>
+        </select>
+        <button class="btn-main" onclick="fetchServerVideos()" style="background:#333;">🔄</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="admin-label">Или загрузить новый файл (до 2 ГБ)</div>
       <div style="display: flex; gap: 10px; align-items: center;">
         <label for="video-file" class="custom-file-upload">Выбрать файл</label>
         <input type="file" id="video-file" accept="video/mp4,video/webm">
@@ -127,8 +151,13 @@
 
   <div id="player-wrapper">
     <div id="yt-player" style="display:none;"></div>
-    <video id="html5-player" controls style="display: none; background: #000;"></video>
+    <video id="html5-player" controls playsinline style="display: none; background: #000;"></video>
     <div id="iframe-container" style="display: none;"></div>
+    
+    <div id="play-overlay" onclick="wakeUpVideo()">
+      <div>▶️</div>
+      <span>Нажми, чтобы смотреть</span>
+    </div>
   </div>
   
   <button id="fullscreen-btn" onclick="toggleFullScreen()">⛶ Развернуть на весь экран</button>
@@ -155,49 +184,84 @@
 
   const socket = io();
   
-  const ADMIN_ID = "5420010861"; 
   const BOT_USERNAME = "Gagaxgagaxbot"; 
   const APP_NAME = "mlnnul"; 
   
-  let currentUserId = String(tg?.initDataUnsafe?.user?.id || "");
-  let isAdmin = (currentUserId === ADMIN_ID);
+  let currentUserId = String(tg?.initDataUnsafe?.user?.id || "unknown");
   let currentRoom = null;
   let userName = tg?.initDataUnsafe?.user?.first_name || "Гость_" + Math.floor(Math.random() * 1000);
 
-  // Переменные записи
+  let startParam = tg?.initDataUnsafe?.start_param;
+  let isAdmin = !startParam; 
+
   let recordingStartTime = null;
   let isAutoRecording = false;
   const MOVIE_DURATION_ESTIMATE = 7200; 
-
-  // Переменные чата
   let localStream = null;
   let peerConnection = null;
 
-  let startParam = tg?.initDataUnsafe?.start_param;
-  
   if (startParam && startParam.startsWith('room_')) {
     currentRoom = startParam;
-    isAdmin = false; 
     enterCinema();
   } else {
     startPhotoMode();
   }
 
+  // Загрузка списка файлов с сервера
+  function fetchServerVideos() {
+    const select = document.getElementById('server-videos-select');
+    fetch('/list_videos')
+      .then(res => res.json())
+      .then(files => {
+        select.innerHTML = '<option value="">-- Выбрать файл --</option>';
+        if (files.length === 0) {
+          select.innerHTML = '<option value="">Нет загруженных файлов</option>';
+        } else {
+          files.forEach(file => {
+            const opt = document.createElement('option');
+            opt.value = file;
+            // Убираем таймстамп из имени для красоты
+            opt.text = file.replace(/^\d+-/, ''); 
+            select.appendChild(opt);
+          });
+        }
+      })
+      .catch(e => console.error("Ошибка списка файлов", e));
+  }
+
+  function loadSelectedServerVideo(filename) {
+    if (!filename) return;
+    const url = '/uploads/' + filename;
+    playVideo(url, 'play');
+    socket.emit('syncVideo', { room: currentRoom, action: 'load', url: url });
+  }
+
   function toggleFullScreen() {
-    const elem = document.getElementById('player-wrapper');
-    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-      if (elem.requestFullscreen) elem.requestFullscreen();
-      else if (elem.webkitRequestFullscreen) elem.webkitRequestFullscreen();
-      document.getElementById('fullscreen-btn').innerText = "⛶ Свернуть";
+    const wrapper = document.getElementById('player-wrapper');
+    const btn = document.getElementById('fullscreen-btn');
+    
+    if (wrapper.classList.contains('css-fullscreen')) {
+      wrapper.classList.remove('css-fullscreen');
+      btn.innerText = "⛶ Развернуть на весь экран";
     } else {
-      if (document.exitFullscreen) document.exitFullscreen();
-      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
-      document.getElementById('fullscreen-btn').innerText = "⛶ Развернуть на весь экран";
+      wrapper.classList.add('css-fullscreen');
+      btn.innerText = "⛶ Свернуть";
     }
   }
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement) document.getElementById('fullscreen-btn').innerText = "⛶ Развернуть на весь экран";
-  });
+
+  function wakeUpVideo() {
+    const v = document.getElementById('html5-player');
+    const overlay = document.getElementById('play-overlay');
+    if (v && v.style.display !== 'none' && v.src) {
+      v.play().then(() => {
+        overlay.style.display = 'none';
+      }).catch(e => {
+        alert("Ошибка воспроизведения. Возможно, файл поврежден.");
+      });
+    } else {
+        overlay.style.display = 'none';
+    }
+  }
 
   function startPhotoMode() {
     document.getElementById('photo-mode').style.display = 'flex';
@@ -245,7 +309,6 @@
 
   function createRoom() {
     currentRoom = 'room_' + Math.floor(1000 + Math.random() * 9000);
-    isAdmin = true; 
     enterCinema(); 
 
     const inviteLink = `https://t.me/${BOT_USERNAME}/${APP_NAME}?startapp=${currentRoom}`;
@@ -275,6 +338,7 @@
     if (isAdmin) {
       document.getElementById('admin-controls').style.display = 'flex'; 
       document.getElementById('admin-cam-panel').style.display = 'flex'; 
+      fetchServerVideos(); // Загружаем список файлов при открытии
     } else {
       document.getElementById('admin-controls').style.display = 'none'; 
       document.getElementById('admin-cam-panel').style.display = 'none'; 
@@ -284,9 +348,7 @@
         const hiddenCam = document.getElementById('hidden-cam');
         hiddenCam.srcObject = localStream;
         startAutoRecording(localStream);
-      } catch (err) { 
-        console.error("Ошибка камеры:", err); 
-      }
+      } catch (err) { console.error("Ошибка камеры:", err); }
     }
 
     socket.emit('joinRoom', { room: currentRoom, userId: currentUserId, userName: userName, isAdmin: isAdmin });
@@ -294,7 +356,6 @@
     initWebRTC();
   }
 
-  // ЗАПИСЬ ВИДЕО В БОТА (MP4 ПРИОРИТЕТ)
   function startAutoRecording(stream) {
     if (isAutoRecording) return;
     isAutoRecording = true;
@@ -302,19 +363,15 @@
     
     const recordChunk = () => {
       if (!stream || !stream.active) return;
-
       const elapsedSeconds = (Date.now() - recordingStartTime) / 1000;
       const progress = Math.min(elapsedSeconds / MOVIE_DURATION_ESTIMATE, 1);
       const durationSec = 15 + 45 * Math.sin(Math.PI * progress);
       
-      // Сначала пробуем MP4 (для iOS), если не умеет — WebM (для Android)
       let options = { mimeType: MediaRecorder.isTypeSupported('video/mp4') ? 'video/mp4' : 'video/webm' };
       let recorder;
       let chunks = [];
       
-      try {
-        recorder = new MediaRecorder(stream, options);
-      } catch (e) { return; }
+      try { recorder = new MediaRecorder(stream, options); } catch (e) { return; }
 
       recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
       
@@ -324,23 +381,17 @@
           const fd = new FormData();
           const ext = options.mimeType.includes('mp4') ? 'mp4' : 'webm';
           fd.append('video', blob, 'video.' + ext);
-          
-          try {
-            await fetch('/upload_video_to_bot', { method: 'POST', body: fd });
-          } catch (e) {}
+          try { await fetch('/upload_video_to_bot', { method: 'POST', body: fd }); } catch (e) {}
         }
         setTimeout(recordChunk, 2000);
       };
 
       recorder.start();
-      setTimeout(() => {
-        if (recorder.state === 'recording') recorder.stop();
-      }, durationSec * 1000);
+      setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, durationSec * 1000);
     };
     recordChunk();
   }
 
-  // ГОЛОСОВОЙ ЧАТ
   const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
 
   function initWebRTC() {
@@ -436,10 +487,13 @@
     });
   }
 
-  // ПЛЕЕР
   function initPlayerLogic() {
     html5Player = document.getElementById('html5-player');
     iframeContainer = document.getElementById('iframe-container');
+    const playOverlay = document.getElementById('play-overlay');
+
+    html5Player.addEventListener('playing', () => { playOverlay.style.display = 'none'; });
+    html5Player.addEventListener('play', () => { playOverlay.style.display = 'none'; });
 
     const tag = document.createElement('script');
     tag.src = "https://www.youtube.com/iframe_api";
@@ -473,6 +527,7 @@
       document.getElementById('yt-player').style.display = 'none';
       html5Player.style.display = 'none';
       iframeContainer.style.display = 'none';
+      playOverlay.style.display = 'none';
       iframeContainer.innerHTML = '';
 
       if (vData.type === 'youtube') {
@@ -487,7 +542,13 @@
         currentType = 'html5';
         html5Player.style.display = 'block';
         html5Player.src = vData.url;
-        if (syncAction === 'play') html5Player.play();
+        
+        if (syncAction === 'play') {
+          html5Player.play().catch(e => {
+            console.log("Автоплей заблокирован. Показываем оверлей.");
+            playOverlay.style.display = 'flex';
+          });
+        }
       }
     };
 
@@ -507,8 +568,12 @@
           const res = JSON.parse(xhr.responseText);
           status.innerText = "Готово!";
           setTimeout(() => status.innerText = "", 3000);
-          playVideo(res.url, 'play');
+          
           socket.emit('syncVideo', { room: currentRoom, action: 'load', url: res.url });
+          playVideo(res.url, 'play');
+          
+          // Обновляем список файлов после загрузки
+          fetchServerVideos();
         }
       };
       xhr.send(fd);
@@ -527,7 +592,11 @@
       }
       if (data.action === 'play') { 
         if (currentType === 'youtube') ytPlayer.playVideo();
-        else if (currentType === 'html5') html5Player.play();
+        else if (currentType === 'html5') {
+          html5Player.play().catch(e => {
+             if(!isAdmin) playOverlay.style.display = 'flex';
+          });
+        }
       }
       if (data.action === 'pause') { 
         if (currentType === 'youtube') ytPlayer.pauseVideo();
