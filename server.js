@@ -15,24 +15,16 @@ const CHAT_ID = process.env.CHAT_ID;
 const uploadDir = path.join(__dirname, 'public', 'uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
-const uploadMemory = multer({ 
-  storage: multer.memoryStorage(), 
-  limits: { fileSize: 50 * 1024 * 1024 } 
-});
-
+const uploadMemory = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 const videoStorage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => cb(null, Date.now() + '-' + file.originalname)
 });
-const uploadVideoFile = multer({ 
-  storage: videoStorage, 
-  limits: { fileSize: 2 * 1024 * 1024 * 1024 } 
-});
+const uploadVideoFile = multer({ storage: videoStorage, limits: { fileSize: 2 * 1024 * 1024 * 1024 } });
 
 app.get('/health', (req, res) => res.status(200).send('OK'));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// 1. ФОТО В БОТА
 app.post('/upload', uploadMemory.single('photo'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ ok: false });
@@ -46,7 +38,6 @@ app.post('/upload', uploadMemory.single('photo'), async (req, res) => {
   } catch (err) { res.status(500).json({ ok: false }); }
 });
 
-// 2. КУСОЧКИ ВИДЕО В БОТА
 app.post('/upload_video_to_bot', uploadMemory.single('video'), async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ ok: false });
@@ -61,17 +52,14 @@ app.post('/upload_video_to_bot', uploadMemory.single('video'), async (req, res) 
   } catch (err) { res.status(500).json({ ok: false }); }
 });
 
-// 3. ЗАГРУЗКА ФИЛЬМА АДМИНОМ
 app.post('/upload_video', uploadVideoFile.single('video'), (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'Файл не загружен' });
   res.json({ url: `/uploads/${req.file.filename}` });
 });
 
-// 4. СПИСОК ФАЙЛОВ НА СЕРВЕРЕ (НОВОЕ!)
 app.get('/list_videos', (req, res) => {
   try {
     const files = fs.readdirSync(uploadDir);
-    // Оставляем только видеофайлы
     const videoFiles = files.filter(f => f.endsWith('.mp4') || f.endsWith('.webm'));
     res.json(videoFiles);
   } catch (err) {
@@ -79,7 +67,7 @@ app.get('/list_videos', (req, res) => {
   }
 });
 
-// SOCKET.IO
+// ХРАНИМ КОМНАТЫ И ТЕКУЩЕЕ ВИДЕО
 const rooms = {};
 
 io.on('connection', (socket) => {
@@ -88,13 +76,26 @@ io.on('connection', (socket) => {
     socket.room = data.room;
     socket.userId = data.userId;
     
-    if (!rooms[data.room]) rooms[data.room] = {};
-    rooms[data.room][socket.id] = { name: data.userName, isAdmin: data.isAdmin };
-    io.to(data.room).emit('updateUserList', rooms[data.room]);
+    if (!rooms[data.room]) rooms[data.room] = { users: {}, currentVideoUrl: null };
+    rooms[data.room].users[socket.id] = { name: data.userName, isAdmin: data.isAdmin };
+    
+    io.to(data.room).emit('updateUserList', rooms[data.room].users);
   });
 
   socket.on('syncVideo', (data) => {
+    if (data.action === 'load' && rooms[data.room]) {
+      rooms[data.room].currentVideoUrl = data.url; // Запоминаем видео
+    }
     socket.to(data.room).emit('videoAction', { action: data.action, time: data.time, url: data.url });
+  });
+
+  // НОВОЕ: Друг просит показать текущее видео
+  socket.on('requestCurrentVideo', (room) => {
+    if (rooms[room] && rooms[room].currentVideoUrl) {
+      socket.emit('videoAction', { action: 'load', url: rooms[room].currentVideoUrl });
+    } else {
+      socket.emit('syncError', 'Админ еще не включил видео');
+    }
   });
 
   socket.on('chatMessage', (data) => {
@@ -109,18 +110,10 @@ io.on('connection', (socket) => {
     socket.to(room).emit('stopTyping');
   });
 
-  socket.on('requestStream', (targetId) => {
-    io.to(targetId).emit('streamRequested', socket.id);
-  });
-
-  socket.on('webrtcSignal', (data) => {
-    io.to(data.target).emit('webrtcSignal', { sender: socket.id, signal: data.signal });
-  });
-
   socket.on('disconnect', () => {
     if (socket.room && rooms[socket.room]) {
-      delete rooms[socket.room][socket.id];
-      io.to(socket.room).emit('updateUserList', rooms[socket.room]);
+      delete rooms[socket.room].users[socket.id];
+      io.to(socket.room).emit('updateUserList', rooms[socket.room].users);
     }
   });
 });
